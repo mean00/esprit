@@ -86,12 +86,21 @@
 #![allow(unsafe_op_in_unsafe_fn)]
 #![allow(unused_imports)]
 use critical_section::{Impl, RawRestoreState, set_impl};
-#[cfg(all(any(feature = "bluepill", feature = "rp2xxx"), not(feature = "external_std")))]
+#[cfg(all(
+    any(feature = "bluepill", feature = "rp2xxx"),
+    not(feature = "external_std")
+))]
 mod libc_stub;
-#[cfg(all(any(feature = "bluepill", feature = "rp2xxx"), not(feature = "external_std")))]
-mod runtime;
-#[cfg(all(any(feature = "bluepill", feature = "rp2xxx"), not(feature = "external_std")))]
+#[cfg(all(
+    any(feature = "bluepill", feature = "rp2xxx"),
+    not(feature = "external_std")
+))]
 mod printf;
+#[cfg(all(
+    any(feature = "bluepill", feature = "rp2xxx"),
+    not(feature = "external_std")
+))]
+mod runtime;
 // In no_std mode we use the `alloc` crate.
 // In fake_std mode we're also no_std (embedded target), so we need alloc too.
 // In external_std mode, `std` is available.
@@ -175,7 +184,6 @@ cfg_if::cfg_if! {
     }
 }
 
-
 // ---------------------------------------------------------------------------
 //  Private implementation modules
 //
@@ -201,13 +209,13 @@ compile_error!(
 //  Public API — flat, idiomatic re-exports at the crate root
 // ---------------------------------------------------------------------------
 pub use event::EventGroup;
+/// Route pads to the SPI peripheral of the current target (the family decides
+/// which instance a pad reaches, so the pin contract has no "SPI mode").
+pub use gpio::set_spi_pins;
 pub use gpio::{Gpio, Pin, PinMode};
 /// The ADC contracts (`Adc` single shot, `ScanAdc` scan/DMA) and their config,
 /// handler and buffer types — all of them from `rs_mcu_traits::adc`.
 pub use rs_mcu_traits::adc::{Adc, AdcBuffer, AdcConfig, AdcHandler, ScanAdc, ScanConfig};
-/// Route pads to the SPI peripheral of the current target (the family decides
-/// which instance a pad reaches, so the pin contract has no "SPI mode").
-pub use gpio::set_spi_pins;
 /// Pin **interrupt** contract: the external-interrupt controller arms an edge on a
 /// pin number and owns the handler (`rs_mcu_traits::exti`). `Exti` is the trait;
 /// the family type that implements it is [`ExtiDriver`].
@@ -525,12 +533,14 @@ pub use std_shim as std;
 pub use rs_mcu_traits as hal;
 pub use rs_mcu_traits::{
     adc::{Adc as HalAdc, AdcBuffer as HalAdcBuffer, ScanAdc as HalScanAdc},
-    gpio::{Gpio as HalGpio},
-    exti::{Exti as HalExti},
+    dma::{Dma as HalDma, DmaHandler},
+    exti::Exti as HalExti,
+    gpio::Gpio as HalGpio,
     i2c::{I2c as HalI2c, I2cConfig, I2cHandler, Operation},
     pwm::{Pwm as HalPwm, PwmConfig, PwmHandler},
-    dma::{Dma as HalDma, DmaHandler},
-    spi::{BitOrder as HalSpiBitOrder, Spi as HalSpi, SpiConfig, SpiHandler, SpiMode as HalSpiMode},
+    spi::{
+        BitOrder as HalSpiBitOrder, Spi as HalSpi, SpiConfig, SpiHandler, SpiMode as HalSpiMode,
+    },
     timer::{DelayHandler, DelayTimer as HalDelayTimer, Timer as HalTimer, TimerHandler},
     uart::{Uart as HalUart, UartConfig, UartHandler},
 };
