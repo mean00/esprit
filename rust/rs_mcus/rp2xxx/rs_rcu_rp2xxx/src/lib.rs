@@ -33,14 +33,16 @@ pub fn enable(periph: Peripheral) {
     // If it's a peripheral requiring clk_peri, ensure CLK_PERI is enabled
     match periph {
         Peripheral::Spi0 | Peripheral::Spi1 | Peripheral::Uart0 | Peripheral::Uart1 => {
-            let clk_peri_ctrl = (CLOCKS_BASE + CLOCKS_CLK_PERI_CTRL_OFFSET) as *mut u32;
+            let clocks = ClocksRegisters::ptr();
+            // SAFETY: `ClocksRegisters::ptr()` points to the documented RP2xxx CLOCKS block.
             unsafe {
-                let val = core::ptr::read_volatile(clk_peri_ctrl);
-                if (val & CLOCKS_CLK_PERI_CTRL_ENABLE_MASK) == 0 {
-                    core::ptr::write_volatile(
-                        clk_peri_ctrl,
-                        val | CLOCKS_CLK_PERI_CTRL_ENABLE_MASK,
-                    );
+                if (rs_mcu_traits::reg_read!(clocks, clk_peri_ctrl)
+                    & CLOCKS_CLK_PERI_CTRL_ENABLE_MASK)
+                    == 0
+                {
+                    rs_mcu_traits::reg_modify!(clocks, clk_peri_ctrl, |val| {
+                        val | CLOCKS_CLK_PERI_CTRL_ENABLE_MASK
+                    });
                 }
             }
         }
@@ -48,13 +50,12 @@ pub fn enable(periph: Peripheral) {
     }
 
     if let Some(mask) = get_reset_bit(periph) {
-        // SAFETY: `RESETS_BASE` + atomic CLR/RESET_DONE offsets are documented RP2xxx reset registers.
+        let resets = ResetsRegisters::ptr();
+        let resets_clr = ResetsRegisters::clr_ptr();
+        // SAFETY: `ResetsRegisters::ptr()` / `clr_ptr()` point to the documented RP2xxx RESETS block.
         unsafe {
-            // Atomic clear on RESET register: write mask to CLR alias
-            let reset_clr = (RESETS_BASE + ATOMIC_CLR_OFFSET + RESETS_RESET_OFFSET) as *mut u32;
-            let done_reg = (RESETS_BASE + RESETS_RESET_DONE_OFFSET) as *const u32;
-            core::ptr::write_volatile(reset_clr, mask);
-            while (core::ptr::read_volatile(done_reg) & mask) != mask {
+            rs_mcu_traits::reg_write!(resets_clr, reset, mask);
+            while (rs_mcu_traits::reg_read!(resets, reset_done) & mask) != mask {
                 core::hint::spin_loop();
             }
         }
@@ -64,11 +65,10 @@ pub fn enable(periph: Peripheral) {
 /// Assert reset on the peripheral (placing it into reset/disabled state).
 pub fn disable(periph: Peripheral) {
     if let Some(mask) = get_reset_bit(periph) {
-        // SAFETY: `RESETS_BASE` + atomic SET offset is the documented RP2xxx reset-set register.
+        let resets_set = ResetsRegisters::set_ptr();
+        // SAFETY: `ResetsRegisters::set_ptr()` points to the atomic SET alias of RESETS.
         unsafe {
-            // Atomic set on RESET register: write mask to SET alias
-            let reset_set = (RESETS_BASE + ATOMIC_SET_OFFSET + RESETS_RESET_OFFSET) as *mut u32;
-            core::ptr::write_volatile(reset_set, mask);
+            rs_mcu_traits::reg_write!(resets_set, reset, mask);
         }
     }
 }
@@ -76,14 +76,14 @@ pub fn disable(periph: Peripheral) {
 /// Reset the peripheral: assert reset, then deassert and wait for RESET_DONE.
 pub fn reset(periph: Peripheral) {
     if let Some(mask) = get_reset_bit(periph) {
-        // SAFETY: `RESETS_BASE` + atomic SET/CLR/RESET_DONE offsets are documented RP2xxx reset registers.
+        let resets = ResetsRegisters::ptr();
+        let resets_set = ResetsRegisters::set_ptr();
+        let resets_clr = ResetsRegisters::clr_ptr();
+        // SAFETY: `ResetsRegisters` pointers target the documented RP2xxx RESETS block and aliases.
         unsafe {
-            let reset_set = (RESETS_BASE + ATOMIC_SET_OFFSET + RESETS_RESET_OFFSET) as *mut u32;
-            let reset_clr = (RESETS_BASE + ATOMIC_CLR_OFFSET + RESETS_RESET_OFFSET) as *mut u32;
-            let done_reg = (RESETS_BASE + RESETS_RESET_DONE_OFFSET) as *const u32;
-            core::ptr::write_volatile(reset_set, mask);
-            core::ptr::write_volatile(reset_clr, mask);
-            while (core::ptr::read_volatile(done_reg) & mask) != mask {
+            rs_mcu_traits::reg_write!(resets_set, reset, mask);
+            rs_mcu_traits::reg_write!(resets_clr, reset, mask);
+            while (rs_mcu_traits::reg_read!(resets, reset_done) & mask) != mask {
                 core::hint::spin_loop();
             }
         }

@@ -27,46 +27,41 @@ fn bit(pin: u32) -> u32 {
     1 << pin
 }
 
-fn sio_write(offset: u32, value: u32) {
-    // SAFETY: the offsets are the documented SIO registers (registers.rs).
-    unsafe { core::ptr::write_volatile((SIO_BASE + offset) as *mut u32, value) }
-}
-
-fn sio_read(offset: u32) -> u32 {
-    // SAFETY: same as `sio_write`, read side.
-    unsafe { core::ptr::read_volatile((SIO_BASE + offset) as *const u32) }
-}
-
 /// Drive the pin high (`true`) or low (`false`) through the SIO output latch.
 fn drive(pin: u32, value: bool) {
-    sio_write(
+    let sio = SioRegisters::ptr();
+    // SAFETY: `SioRegisters::ptr()` points to the documented SIO block (`registers.rs`).
+    unsafe {
         if value {
-            SIO_GPIO_OUT_SET
+            rs_mcu_traits::reg_write!(sio, gpio_out_set, bit(pin));
         } else {
-            SIO_GPIO_OUT_CLR
-        },
-        bit(pin),
-    );
+            rs_mcu_traits::reg_write!(sio, gpio_out_clr, bit(pin));
+        }
+    }
 }
 
 /// Read the pad level (needs the pad's input enable).
 fn sense(pin: u32) -> bool {
-    sio_read(SIO_GPIO_IN) & bit(pin) != 0
+    let sio = SioRegisters::ptr();
+    // SAFETY: `SioRegisters::ptr()` points to the documented SIO block (`registers.rs`).
+    unsafe { rs_mcu_traits::reg_read!(sio, gpio_in) & bit(pin) != 0 }
 }
 
 /// Invert the SIO output latch.
 fn flip(pin: u32) {
-    sio_write(SIO_GPIO_OUT_XOR, bit(pin));
+    let sio = SioRegisters::ptr();
+    // SAFETY: `SioRegisters::ptr()` points to the documented SIO block (`registers.rs`).
+    unsafe { rs_mcu_traits::reg_write!(sio, gpio_out_xor, bit(pin)) }
 }
 
 /// Write a pin's CTRL register: which function drives it and who owns the output
 /// enable (`GPIO_CTRL_OE_*`).
 fn write_ctrl(pin: u32, funcsel: u32, oe: u32) {
-    let address = IO_BANK0_BASE + pin * GPIO_BLOCK_STRIDE + GPIO_CTRL_OFFSET;
+    let regs = IoPinRegisters::ptr(pin);
     let value = (funcsel & GPIO_CTRL_FUNCSEL_MASK) << GPIO_CTRL_FUNCSEL_LSB
         | (oe & GPIO_CTRL_OE_MASK) << GPIO_CTRL_OE_LSB;
     // SAFETY: one 8-byte block per pin, CTRL at +0x004 (datasheet 2.19.4).
-    unsafe { core::ptr::write_volatile(address as *mut u32, value) }
+    unsafe { rs_mcu_traits::reg_write!(regs, ctrl, value) }
 }
 
 /// Write a pin's pad register (drive strength, pulls, input/output enable).
@@ -75,9 +70,9 @@ fn write_ctrl(pin: u32, funcsel: u32, oe: u32) {
 /// (bit 8) of a pad a bootloader left isolated, which is what esprit's C++ does as
 /// well (`lnPads->PADS[pin] &= 0xff` before writing).
 fn write_pad(pin: u32, pad: u32) {
-    let address = PADS_BANK0_BASE + PAD_FIRST_OFFSET + pin * PAD_STRIDE;
+    let pads = PadsBank0Registers::ptr();
     // SAFETY: one 4-byte pad register per pin, GPIO0 at +0x04 (datasheet 2.19.6).
-    unsafe { core::ptr::write_volatile(address as *mut u32, pad) }
+    unsafe { rs_mcu_traits::reg_write!(pads, io[pin as usize], pad) }
 }
 
 

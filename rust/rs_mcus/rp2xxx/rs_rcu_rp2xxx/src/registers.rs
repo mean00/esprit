@@ -17,12 +17,6 @@ pub use rs_rp2xxx::RESETS_BASE;
 /// Clock generators / dividers block.
 pub use rs_rp2xxx::CLOCKS_BASE;
 
-// --- RESETS register offsets ---------------------------------------------------
-
-pub const RESETS_RESET_OFFSET: u32 = 0x00;
-pub const RESETS_WDSEL_OFFSET: u32 = 0x04;
-pub const RESETS_RESET_DONE_OFFSET: u32 = 0x08;
-
 // --- Atomic register aliases (the RP2xxx standard set) -------------------------
 
 pub const ATOMIC_NORMAL_OFFSET: u32 = 0x0000;
@@ -30,17 +24,71 @@ pub const ATOMIC_XOR_OFFSET: u32 = 0x1000;
 pub const ATOMIC_SET_OFFSET: u32 = 0x2000;
 pub const ATOMIC_CLR_OFFSET: u32 = 0x3000;
 
-// --- CLOCKS register offsets and fields ---------------------------------------
+// --- RESETS register block ----------------------------------------------------
 
-pub const CLOCKS_CLK_SYS_CTRL_OFFSET: u32 = 0x3c;
-pub const CLOCKS_CLK_PERI_CTRL_OFFSET: u32 = 0x48;
+#[repr(C)]
+pub struct ResetsRegisters {
+    pub reset: u32,      // 0x00
+    pub wdsel: u32,      // 0x04
+    pub reset_done: u32, // 0x08
+}
+
+const _: () = assert!(
+    core::mem::offset_of!(ResetsRegisters, wdsel) == 0x04
+        && core::mem::offset_of!(ResetsRegisters, reset_done) == 0x08
+        && core::mem::size_of::<ResetsRegisters>() == 0x0c,
+    "ResetsRegisters layout mismatch (RP2040 §2.14.3)"
+);
+
+impl ResetsRegisters {
+    #[inline(always)]
+    pub const fn ptr() -> *mut Self {
+        RESETS_BASE as *mut Self
+    }
+
+    #[inline(always)]
+    pub const fn set_ptr() -> *mut Self {
+        (RESETS_BASE + ATOMIC_SET_OFFSET) as *mut Self
+    }
+
+    #[inline(always)]
+    pub const fn clr_ptr() -> *mut Self {
+        (RESETS_BASE + ATOMIC_CLR_OFFSET) as *mut Self
+    }
+}
+
+// --- CLOCKS register block and fields -----------------------------------------
+
+#[repr(C)]
+pub struct ClocksRegisters {
+    _reserved_00: [u32; 15], // 0x00..0x38
+    pub clk_sys_ctrl: u32,   // 0x3c
+    _reserved_40: [u32; 2],  // 0x40..0x44
+    pub clk_peri_ctrl: u32,  // 0x48
+    _reserved_4c: [u32; 21], // 0x4c..0x9c
+    pub wake_en0: u32,       // 0xa0
+    pub wake_en1: u32,       // 0xa4
+    pub sleep_en0: u32,      // 0xa8
+    pub sleep_en1: u32,      // 0xac
+}
+
+const _: () = assert!(
+    core::mem::offset_of!(ClocksRegisters, clk_sys_ctrl) == 0x3c
+        && core::mem::offset_of!(ClocksRegisters, clk_peri_ctrl) == 0x48
+        && core::mem::offset_of!(ClocksRegisters, wake_en0) == 0xa0
+        && core::mem::offset_of!(ClocksRegisters, sleep_en1) == 0xac,
+    "ClocksRegisters layout mismatch (RP2040 §2.15.7)"
+);
+
+impl ClocksRegisters {
+    #[inline(always)]
+    pub const fn ptr() -> *mut Self {
+        CLOCKS_BASE as *mut Self
+    }
+}
+
 pub const CLOCKS_CLK_PERI_CTRL_ENABLE_LSB: u32 = 11;
 pub const CLOCKS_CLK_PERI_CTRL_ENABLE_MASK: u32 = 1 << CLOCKS_CLK_PERI_CTRL_ENABLE_LSB;
-
-pub const CLOCKS_WAKE_EN0_OFFSET: u32 = 0xa0;
-pub const CLOCKS_WAKE_EN1_OFFSET: u32 = 0xa4;
-pub const CLOCKS_SLEEP_EN0_OFFSET: u32 = 0xa8;
-pub const CLOCKS_SLEEP_EN1_OFFSET: u32 = 0xac;
 
 // --- SYSINFO ------------------------------------------------------------------
 

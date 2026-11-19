@@ -23,26 +23,63 @@ pub use rs_rp2xxx::common::SIO_BASE;
 /// chosen in `rs_rp2xxx/src/lib.rs`, once, not here.
 pub use rs_rp2xxx::{IO_BANK0_BASE, PADS_BANK0_BASE};
 
-// --- SIO registers (offsets from SIO_BASE) --------------------------------
+// --- SIO registers (SIO_BASE) ---------------------------------------------
 // The SET/CLR/XOR registers are write-1-to-act and cannot be read back: they are
 // the only ones this driver writes, so a read-modify-write race is impossible.
 
-pub const SIO_GPIO_IN: u32 = 0x004;
-pub const SIO_GPIO_OUT: u32 = 0x010;
-pub const SIO_GPIO_OUT_SET: u32 = 0x014;
-pub const SIO_GPIO_OUT_CLR: u32 = 0x018;
-pub const SIO_GPIO_OUT_XOR: u32 = 0x01c;
-pub const SIO_GPIO_OE: u32 = 0x020;
-pub const SIO_GPIO_OE_SET: u32 = 0x024;
-pub const SIO_GPIO_OE_CLR: u32 = 0x028;
-pub const SIO_GPIO_OE_XOR: u32 = 0x02c;
+#[repr(C)]
+pub struct SioRegisters {
+    pub cpuid: u32,        // 0x000
+    pub gpio_in: u32,      // 0x004
+    pub gpio_hi_in: u32,   // 0x008
+    _reserved_0c: u32,     // 0x00c
+    pub gpio_out: u32,     // 0x010
+    pub gpio_out_set: u32, // 0x014
+    pub gpio_out_clr: u32, // 0x018
+    pub gpio_out_xor: u32, // 0x01c
+    pub gpio_oe: u32,      // 0x020
+    pub gpio_oe_set: u32,  // 0x024
+    pub gpio_oe_clr: u32,  // 0x028
+    pub gpio_oe_xor: u32,  // 0x02c
+}
+
+const _: () = assert!(
+    core::mem::offset_of!(SioRegisters, gpio_in) == 0x004
+        && core::mem::offset_of!(SioRegisters, gpio_out) == 0x010
+        && core::mem::offset_of!(SioRegisters, gpio_out_xor) == 0x01c
+        && core::mem::offset_of!(SioRegisters, gpio_oe) == 0x020
+        && core::mem::offset_of!(SioRegisters, gpio_oe_xor) == 0x02c,
+    "SioRegisters layout mismatch (RP2040 §2.3.1.7)"
+);
+
+impl SioRegisters {
+    #[inline(always)]
+    pub const fn ptr() -> *mut Self {
+        SIO_BASE as *mut Self
+    }
+}
 
 // --- IO_BANK0 (per pin) ---------------------------------------------------
 
-/// Every pin has an 8 byte block: STATUS then CTRL.
-pub const GPIO_BLOCK_STRIDE: u32 = 8;
-/// Offset of CTRL inside a pin's block (STATUS is at 0x000).
-pub const GPIO_CTRL_OFFSET: u32 = 0x004;
+/// Every pin has an 8-byte block: STATUS then CTRL (datasheet §2.19.4).
+#[repr(C)]
+pub struct IoPinRegisters {
+    pub status: u32, // 0x000
+    pub ctrl: u32,   // 0x004
+}
+
+const _: () = assert!(
+    core::mem::offset_of!(IoPinRegisters, ctrl) == 0x004
+        && core::mem::size_of::<IoPinRegisters>() == 8,
+    "IoPinRegisters: 8-byte block with CTRL at +0x004"
+);
+
+impl IoPinRegisters {
+    #[inline(always)]
+    pub const fn ptr(pin: u32) -> *mut Self {
+        (IO_BANK0_BASE + pin * core::mem::size_of::<Self>() as u32) as *mut Self
+    }
+}
 
 /// FUNCSEL field: the function this pin is driven by. `0x1f` is NULL.
 pub const GPIO_CTRL_FUNCSEL_LSB: u32 = 0;
@@ -75,9 +112,24 @@ pub const FUNCSEL_PIO1: u32 = 7;
 
 // --- PADS_BANK0 (per pin) -------------------------------------------------
 
-/// VOLTAGE_SELECT is at 0x00, the pads follow one register each.
-pub const PAD_FIRST_OFFSET: u32 = 0x04;
-pub const PAD_STRIDE: u32 = 4;
+/// VOLTAGE_SELECT is at 0x00, the pads follow one register each (datasheet §2.19.6).
+#[repr(C)]
+pub struct PadsBank0Registers {
+    pub voltage_select: u32, // 0x00
+    pub io: [u32; 30],       // 0x04..0x78
+}
+
+const _: () = assert!(
+    core::mem::offset_of!(PadsBank0Registers, io) == 0x04,
+    "PadsBank0Registers: io[0] at +0x04"
+);
+
+impl PadsBank0Registers {
+    #[inline(always)]
+    pub const fn ptr() -> *mut Self {
+        PADS_BANK0_BASE as *mut Self
+    }
+}
 
 /// Fast slew rate (`1` = fast, `0` = slow).
 pub const PAD_SLEWFAST: u32 = 1 << 0;
