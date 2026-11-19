@@ -50,10 +50,10 @@ const _: () = assert!(
 impl SpiRegisters {
     #[inline(always)]
     pub fn ptr(instance: u32) -> *mut Self {
-        if instance == 0 {
-            SPI0_BASE as *mut Self
-        } else {
-            SPI1_BASE as *mut Self
+        match instance {
+            0 => SPI0_BASE as *mut Self,
+            1 => SPI1_BASE as *mut Self,
+            _ => panic!("Invalid SPI instance"),
         }
     }
 }

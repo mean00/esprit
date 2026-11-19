@@ -1,4 +1,3 @@
-#![allow(unused_variables, unused_imports, unused_parens)]
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
 #![feature(min_adt_const_params)]
 
@@ -11,7 +10,6 @@ use rs_bluepill::{
     GPIOA_BASE, GPIOB_BASE, GPIOC_BASE, GPIOD_BASE, GPIOE_BASE, GPIOF_BASE,
     GPIOG_BASE,
 };
-use core::ptr::{read_volatile, write_volatile};
 use rs_mcu_traits::gpio::{self, PinMode};
 use rs_mcu_traits::Result;
 
@@ -118,37 +116,6 @@ impl Pin {
     }
 }
 
-/// Idiomatic struct interface for GPIO peripheral operations.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
-pub struct Gpio;
-
-impl Gpio {
-    #[inline(always)]
-    pub fn write(pin: Pin, value: bool) {
-        write(pin, value);
-    }
-
-    #[inline(always)]
-    pub fn read(pin: Pin) -> bool {
-        read(pin)
-    }
-
-    #[inline(always)]
-    pub fn toggle(pin: Pin) {
-        toggle(pin);
-    }
-
-    #[inline(always)]
-    pub fn read_port(port: u32) -> u32 {
-        read_port(port)
-    }
-
-    #[inline(always)]
-    pub fn set_mode(pin: Pin, mode: Mode, speed_in_mhz: u32) {
-        set_mode(pin, mode, speed_in_mhz);
-    }
-}
-
 #[inline]
 pub fn write(pin: Pin, value: bool) {
     let port = get_ptr(pin);
@@ -178,10 +145,7 @@ pub fn toggle(pin: Pin) {
     let port = get_ptr(pin);
     let bit = get_bit(pin);
     critical_section::with(|_| unsafe {
-        let octl = core::ptr::addr_of_mut!((*port).octl);
-        let mut val = read_volatile(octl);
-        val ^= 1 << bit;
-        write_volatile(octl, val);
+        rs_mcu_traits::reg_modify!(port, octl, |val| val ^ (1 << bit));
     });
 }
 
@@ -243,17 +207,9 @@ pub fn set_mode(pin: Pin, mode: Mode, speed_in_mhz: u32) {
     critical_section::with(|_| unsafe {
         if bit > 7 {
             bit &= 7;
-            let reg = core::ptr::addr_of_mut!((*port).ctl1);
-            let mut ref_val = read_volatile(reg);
-            ref_val &= !(0xF << (bit * 4));
-            ref_val |= val << (bit * 4);
-            write_volatile(reg, ref_val);
+            rs_mcu_traits::reg_modify!(port, ctl1, |v| (v & !(0xF << (bit * 4))) | (val << (bit * 4)));
         } else {
-            let reg = core::ptr::addr_of_mut!((*port).ctl0);
-            let mut ref_val = read_volatile(reg);
-            ref_val &= !(0xF << (bit * 4));
-            ref_val |= val << (bit * 4);
-            write_volatile(reg, ref_val);
+            rs_mcu_traits::reg_modify!(port, ctl0, |v| (v & !(0xF << (bit * 4))) | (val << (bit * 4)));
         }
     });
 }

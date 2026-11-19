@@ -90,47 +90,19 @@ pub const TRANSFER_TIMEOUT_MS: u32 = 1_000;
 
 // One volatile accessor pair for the ADC block, used as
 //
-//     let cs = read_reg!(cs);
-//     write_reg!(fcs, ADC_FCS_EN);
+//     let cs = unsafe { read_reg!(cs) };
+//     unsafe { write_reg!(fcs, ADC_FCS_EN) };
 //
 // so a register is *named* at the call site while its address stays
 // `ADC_BASE + offset_of!(…)`.
-macro_rules! read_reg {
-    ($member:ident) => {
-        read_volatile_at(ADC_BASE + core::mem::offset_of!(AdcRegisters, $member) as u32)
-    };
-}
-
-macro_rules! write_reg {
-    ($member:ident, $value:expr) => {
-        write_volatile_at(
-            ADC_BASE + core::mem::offset_of!(AdcRegisters, $member) as u32,
-            $value,
-        )
-    };
-}
-
-/// Read one register of the ADC block.
-#[inline(always)]
-fn read_volatile_at(address: u32) -> u32 {
-    // SAFETY: the callers are the two macros above, so `address` is the offset of a
-    // register of the ADC block, which is memory-mapped at `ADC_BASE`
-    // (registers.rs owns the layout and pins it with compile-time tripwires).
-    unsafe { core::ptr::read_volatile(address as *const u32) }
-}
-
-/// Write one register of the ADC block.
-#[inline(always)]
-fn write_volatile_at(address: u32, value: u32) {
-    // SAFETY: same as `read_volatile_at`, write side.
-    unsafe { core::ptr::write_volatile(address as *mut u32, value) }
-}
+rs_mcu_traits::define_mmio_accessors!(ADC_BASE as *mut AdcRegisters);
 
 /// Set the bits in `set` and clear the bits in `clear` — CS is plain RW, it has no
 /// write-1-to-act alias.
 #[inline(always)]
 fn modify_cs(set: u32, clear: u32) {
-    write_reg!(cs, (read_reg!(cs) & !clear) | set);
+    // SAFETY: `ADC_BASE` is the RP2xxx ADC block (`registers.rs`).
+    unsafe { modify_reg!(cs, |v| (v & !clear) | set) };
 }
 
 // ---------------------------------------------------------------------------
@@ -145,7 +117,8 @@ pub fn channel_of(pin: Pin) -> Option<u32> {
 /// Wait for `CS.READY`, bounded by [`READY_POLL_LIMIT`].
 fn wait_ready() -> bool {
     for _ in 0..READY_POLL_LIMIT {
-        if read_reg!(cs) & ADC_CS_READY != 0 {
+        // SAFETY: `ADC_BASE` is the RP2xxx ADC block (`registers.rs`).
+        if unsafe { read_reg!(cs) } & ADC_CS_READY != 0 {
             return true;
         }
         core::hint::spin_loop();
@@ -271,7 +244,8 @@ impl Inputs {
 fn configure(inputs: Inputs, divider: u32) {
     // Rate first, and before a run: writing either DIV field resets the divider,
     // so it is never touched while converting (§4.9.4).
-    write_reg!(div, divider);
+    // SAFETY: `ADC_BASE` is the RP2xxx ADC block (`registers.rs`).
+    unsafe { write_reg!(div, divider) };
     let ainsel = (inputs.first << ADC_CS_AINSEL_LSB) & ADC_CS_AINSEL_MASK;
     let rrobin = if inputs.count > 1 {
         (inputs.mask << ADC_CS_RROBIN_LSB) & ADC_CS_RROBIN_MASK
@@ -283,10 +257,13 @@ fn configure(inputs: Inputs, divider: u32) {
         ADC_CS_AINSEL_MASK | ADC_CS_RROBIN_MASK,
     );
     // 16-bit results (no SHIFT) and one DREQ per sample.
-    write_reg!(
-        fcs,
-        ADC_FCS_EN | ADC_FCS_DREQ_EN | (ADC_FCS_DREQ_THRESHOLD << ADC_FCS_THRESH_LSB)
-    );
+    // SAFETY: `ADC_BASE` is the RP2xxx ADC block (`registers.rs`).
+    unsafe {
+        write_reg!(
+            fcs,
+            ADC_FCS_EN | ADC_FCS_DREQ_EN | (ADC_FCS_DREQ_THRESHOLD << ADC_FCS_THRESH_LSB)
+        );
+    }
 }
 
 /// Start free-running conversions.
@@ -302,15 +279,18 @@ fn start_conversions() {
 fn stop_conversions() {
     modify_cs(0, ADC_CS_START_MANY);
     wait_ready();
-    for _ in 0..ADC_FIFO_DEPTH {
-        if read_reg!(fcs) & ADC_FCS_EMPTY != 0 {
-            break;
+    // SAFETY: `ADC_BASE` is the RP2xxx ADC block (`registers.rs`).
+    unsafe {
+        for _ in 0..ADC_FIFO_DEPTH {
+            if read_reg!(fcs) & ADC_FCS_EMPTY != 0 {
+                break;
+            }
+            // Reading the FIFO is what pops it.
+            let _ = read_reg!(fifo);
         }
-        // Reading the FIFO is what pops it.
-        let _ = read_reg!(fifo);
+        // OVER / UNDER are write-1-to-clear; keep the FIFO itself enabled.
+        modify_reg!(fcs, |v| v | ADC_FCS_OVER | ADC_FCS_UNDER);
     }
-    // OVER / UNDER are write-1-to-clear; keep the FIFO itself enabled.
-    write_reg!(fcs, read_reg!(fcs) | ADC_FCS_OVER | ADC_FCS_UNDER);
 }
 
 // ---------------------------------------------------------------------------
@@ -465,7 +445,8 @@ impl SimpleAdc {
         );
         modify_cs(ADC_CS_START_ONCE, 0);
         let ready = wait_ready();
-        let value = (read_reg!(result) & ADC_VALUE_MASK) as u16;
+        // SAFETY: `ADC_BASE` is the RP2xxx ADC block (`registers.rs`).
+        let value = (unsafe { read_reg!(result) } & ADC_VALUE_MASK) as u16;
         power_off();
         if ready { Some(value) } else { None }
     }

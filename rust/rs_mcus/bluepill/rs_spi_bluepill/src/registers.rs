@@ -33,7 +33,7 @@ impl SpiRegisters {
             SPI_INSTANCE_0 => SPI1_BASE as *mut Self,
             SPI_INSTANCE_1 => SPI2_BASE as *mut Self,
             SPI_INSTANCE_2 => SPI3_BASE as *mut Self,
-            _ => SPI1_BASE as *mut Self,
+            _ => panic!("Invalid SPI instance"),
         }
     }
 }

@@ -168,74 +168,62 @@ impl Spi {
     #[allow(dead_code)]
     #[inline(always)]
     fn cr0(&self) -> u32 {
-        unsafe { core::ptr::read_volatile(core::ptr::addr_of!((*self.regs()).sspcr0)) }
+        unsafe { rs_mcu_traits::reg_read!(self.regs(), sspcr0) }
     }
 
     #[inline(always)]
     fn set_cr0(&self, val: u32) {
-        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!((*self.regs()).sspcr0), val) }
+        unsafe { rs_mcu_traits::reg_write!(self.regs(), sspcr0, val) }
     }
 
     #[inline(always)]
     fn cr1(&self) -> u32 {
-        unsafe { core::ptr::read_volatile(core::ptr::addr_of!((*self.regs()).sspcr1)) }
-    }
-
-    #[inline(always)]
-    fn set_cr1(&self, val: u32) {
-        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!((*self.regs()).sspcr1), val) }
+        unsafe { rs_mcu_traits::reg_read!(self.regs(), sspcr1) }
     }
 
     #[inline(always)]
     fn modify_cr1(&self, set: u32, clear: u32) {
-        let val = self.cr1();
-        self.set_cr1((val | set) & !clear);
+        unsafe { rs_mcu_traits::reg_modify!(self.regs(), sspcr1, |val| (val | set) & !clear) }
     }
 
     #[inline(always)]
     fn read_dr(&self) -> u32 {
-        unsafe { core::ptr::read_volatile(core::ptr::addr_of!((*self.regs()).sspdr)) }
+        unsafe { rs_mcu_traits::reg_read!(self.regs(), sspdr) }
     }
 
     #[inline(always)]
     fn write_dr(&self, val: u32) {
-        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!((*self.regs()).sspdr), val) }
+        unsafe { rs_mcu_traits::reg_write!(self.regs(), sspdr, val) }
     }
 
     #[inline(always)]
     fn status(&self) -> u32 {
-        unsafe { core::ptr::read_volatile(core::ptr::addr_of!((*self.regs()).sspsr)) }
+        unsafe { rs_mcu_traits::reg_read!(self.regs(), sspsr) }
     }
 
     #[inline(always)]
     fn set_cpsr(&self, val: u32) {
-        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!((*self.regs()).sspcpsr), val) }
+        unsafe { rs_mcu_traits::reg_write!(self.regs(), sspcpsr, val) }
     }
 
     #[inline(always)]
     fn set_imsc(&self, val: u32) {
-        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!((*self.regs()).sspimsc), val) }
+        unsafe { rs_mcu_traits::reg_write!(self.regs(), sspimsc, val) }
     }
 
     #[inline(always)]
     fn clear_interrupts(&self, mask: u32) {
-        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!((*self.regs()).sspicr), mask) }
-    }
-
-    #[inline(always)]
-    fn dmacr(&self) -> u32 {
-        unsafe { core::ptr::read_volatile(core::ptr::addr_of!((*self.regs()).sspdmacr)) }
+        unsafe { rs_mcu_traits::reg_write!(self.regs(), sspicr, mask) }
     }
 
     #[inline(always)]
     fn set_dmacr(&self, val: u32) {
-        unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!((*self.regs()).sspdmacr), val) }
+        unsafe { rs_mcu_traits::reg_write!(self.regs(), sspdmacr, val) }
     }
 
     #[inline(always)]
     fn modify_dmacr(&self, set: u32, clear: u32) {
-        let val = self.dmacr();
-        self.set_dmacr((val | set) & !clear);
+        unsafe { rs_mcu_traits::reg_modify!(self.regs(), sspdmacr, |val| (val | set) & !clear) }
     }
 
     #[inline(always)]

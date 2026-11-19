@@ -110,13 +110,9 @@ impl Timer {
     #[inline]
     pub fn set_auto_reload_preload(&mut self, enabled: bool) {
         unsafe {
-            let mut ctl0 = rs_mcu_traits::reg_read!(self.regs, ctl0);
-            if enabled {
-                ctl0 |= TIMER_CTL0_ARPE;
-            } else {
-                ctl0 &= !TIMER_CTL0_ARPE;
-            }
-            rs_mcu_traits::reg_write!(self.regs, ctl0, ctl0);
+            rs_mcu_traits::reg_modify!(self.regs, ctl0, |v| {
+                if enabled { v | TIMER_CTL0_ARPE } else { v & !TIMER_CTL0_ARPE }
+            });
         }
     }
 
@@ -162,30 +158,18 @@ impl Timer {
 
         unsafe {
             match channel {
-                TIMER_CHANNEL_0 => {
-                    let mut reg = rs_mcu_traits::reg_read!(self.regs, chctlc0);
-                    reg &= !TIMER_CHCTLC_CH_LOW_MASK;
-                    reg |= cfg;
-                    rs_mcu_traits::reg_write!(self.regs, chctlc0, reg);
-                }
-                TIMER_CHANNEL_1 => {
-                    let mut reg = rs_mcu_traits::reg_read!(self.regs, chctlc0);
-                    reg &= !TIMER_CHCTLC_CH_HIGH_MASK;
-                    reg |= cfg << TIMER_CHCTLC_CH_HIGH_SHIFT;
-                    rs_mcu_traits::reg_write!(self.regs, chctlc0, reg);
-                }
-                TIMER_CHANNEL_2 => {
-                    let mut reg = rs_mcu_traits::reg_read!(self.regs, chctlc1);
-                    reg &= !TIMER_CHCTLC_CH_LOW_MASK;
-                    reg |= cfg;
-                    rs_mcu_traits::reg_write!(self.regs, chctlc1, reg);
-                }
-                TIMER_CHANNEL_3 => {
-                    let mut reg = rs_mcu_traits::reg_read!(self.regs, chctlc1);
-                    reg &= !TIMER_CHCTLC_CH_HIGH_MASK;
-                    reg |= cfg << TIMER_CHCTLC_CH_HIGH_SHIFT;
-                    rs_mcu_traits::reg_write!(self.regs, chctlc1, reg);
-                }
+                TIMER_CHANNEL_0 => rs_mcu_traits::reg_modify!(self.regs, chctlc0, |r| {
+                    (r & !TIMER_CHCTLC_CH_LOW_MASK) | cfg
+                }),
+                TIMER_CHANNEL_1 => rs_mcu_traits::reg_modify!(self.regs, chctlc0, |r| {
+                    (r & !TIMER_CHCTLC_CH_HIGH_MASK) | (cfg << TIMER_CHCTLC_CH_HIGH_SHIFT)
+                }),
+                TIMER_CHANNEL_2 => rs_mcu_traits::reg_modify!(self.regs, chctlc1, |r| {
+                    (r & !TIMER_CHCTLC_CH_LOW_MASK) | cfg
+                }),
+                TIMER_CHANNEL_3 => rs_mcu_traits::reg_modify!(self.regs, chctlc1, |r| {
+                    (r & !TIMER_CHCTLC_CH_HIGH_MASK) | (cfg << TIMER_CHCTLC_CH_HIGH_SHIFT)
+                }),
                 _ => {}
             }
         }
@@ -210,13 +194,9 @@ impl Timer {
     pub fn set_channel_output(&mut self, channel: u32, enabled: bool) {
         let bit = TIMER_CHCTL2_CH0EN << (channel * TIMER_CHCTL2_CHANNEL_SHIFT);
         unsafe {
-            let mut chctl2 = rs_mcu_traits::reg_read!(self.regs, chctl2);
-            if enabled {
-                chctl2 |= bit;
-            } else {
-                chctl2 &= !bit;
-            }
-            rs_mcu_traits::reg_write!(self.regs, chctl2, chctl2);
+            rs_mcu_traits::reg_modify!(self.regs, chctl2, |v| {
+                if enabled { v | bit } else { v & !bit }
+            });
         }
     }
 
@@ -225,13 +205,9 @@ impl Timer {
     pub fn enable_channel_dma(&mut self, channel: u32, enabled: bool) {
         let bit = 1 << (TIMER_DIEN_CH_DMA_BASE_BIT + channel);
         unsafe {
-            let mut dien = rs_mcu_traits::reg_read!(self.regs, dien);
-            if enabled {
-                dien |= bit;
-            } else {
-                dien &= !bit;
-            }
-            rs_mcu_traits::reg_write!(self.regs, dien, dien);
+            rs_mcu_traits::reg_modify!(self.regs, dien, |v| {
+                if enabled { v | bit } else { v & !bit }
+            });
         }
     }
 
@@ -239,13 +215,9 @@ impl Timer {
     #[inline]
     pub fn set_dma_on_compare_event(&mut self, enabled: bool) {
         unsafe {
-            let mut ctl1 = rs_mcu_traits::reg_read!(self.regs, ctl1);
-            if enabled {
-                ctl1 |= TIMER_CTL1_DMAS;
-            } else {
-                ctl1 &= !TIMER_CTL1_DMAS;
-            }
-            rs_mcu_traits::reg_write!(self.regs, ctl1, ctl1);
+            rs_mcu_traits::reg_modify!(self.regs, ctl1, |v| {
+                if enabled { v | TIMER_CTL1_DMAS } else { v & !TIMER_CTL1_DMAS }
+            });
         }
     }
 

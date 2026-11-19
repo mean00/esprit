@@ -109,7 +109,7 @@ impl TimerRegisters {
             TIMER_INSTANCE_5 => TIM6_BASE as *mut Self,
             TIMER_INSTANCE_6 => TIM7_BASE as *mut Self,
             TIMER_INSTANCE_7 => TIM8_BASE as *mut Self,
-            _ => TIM1_BASE as *mut Self, // Fallback
+            _ => panic!("Invalid Timer instance"),
         }
     }
 }

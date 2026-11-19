@@ -27,7 +27,7 @@ impl I2cRegisters {
         match instance {
             I2C_INSTANCE_0 => I2C1_BASE as *mut Self,
             I2C_INSTANCE_1 => I2C2_BASE as *mut Self,
-            _ => I2C1_BASE as *mut Self,
+            _ => panic!("Invalid I2C instance"),
         }
     }
 }

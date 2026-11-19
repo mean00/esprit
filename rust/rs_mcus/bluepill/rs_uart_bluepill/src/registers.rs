@@ -89,7 +89,7 @@ impl UartRegisters {
             UART_INSTANCE_0 => USART1_BASE as *mut Self,
             UART_INSTANCE_1 => USART2_BASE as *mut Self,
             UART_INSTANCE_2 => USART3_BASE as *mut Self,
-            _ => USART1_BASE as *mut Self,
+            _ => panic!("Invalid UART instance"),
         }
     }
 }
