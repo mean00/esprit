@@ -34,6 +34,13 @@ pub struct FmcRegisters {
     pub wp: u32,
 }
 
+const _: () = assert!(
+    core::mem::offset_of!(FmcRegisters, ws) == 0x00
+        && core::mem::offset_of!(FmcRegisters, ctl) == 0x10
+        && core::mem::offset_of!(FmcRegisters, wp) == 0x20
+        && core::mem::size_of::<FmcRegisters>() == 0x24
+);
+
 impl FmcRegisters {
     #[inline(always)]
     pub fn ptr() -> *mut Self {

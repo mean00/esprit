@@ -75,6 +75,13 @@ pub struct UartRegisters {
     pub gp: u32,
 }
 
+const _: () = assert!(
+    core::mem::offset_of!(UartRegisters, stat) == 0x00
+        && core::mem::offset_of!(UartRegisters, ctl0) == 0x0c
+        && core::mem::offset_of!(UartRegisters, gp) == 0x18
+        && core::mem::size_of::<UartRegisters>() == 0x1c
+);
+
 impl UartRegisters {
     #[inline(always)]
     pub fn ptr(instance: u32) -> *mut Self {

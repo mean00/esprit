@@ -42,6 +42,13 @@ pub struct DmaRegisters {
     pub channels: [DmaChannelRegisters; 7],
 }
 
+const _: () = assert!(
+    core::mem::size_of::<DmaChannelRegisters>() == 0x14
+        && core::mem::offset_of!(DmaRegisters, ifcr) == 0x04
+        && core::mem::offset_of!(DmaRegisters, channels) == 0x08
+        && core::mem::size_of::<DmaRegisters>() == 0x94
+);
+
 impl DmaRegisters {
     #[inline(always)]
     pub fn dma0_ptr() -> *mut Self {

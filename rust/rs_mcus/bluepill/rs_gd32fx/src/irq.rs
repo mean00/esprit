@@ -107,7 +107,7 @@ pub extern "C" fn deadEnd(code: i32) -> ! {
 extern "C" fn unsupported_interrupt() {
     let scb = ScbRegisters::ptr();
     // SAFETY: `ScbRegisters::ptr()` points to the Cortex-M System Control Block.
-    let icsr = unsafe { read_volatile(&(*scb).icsr) } & 0xFF;
+    let icsr = unsafe { read_volatile(&raw const (*scb).icsr) } & 0xFF;
     CUR_INTERRUPT.store(icsr, Ordering::Relaxed);
     CUR_LN_INTERRUPT.store((icsr as i32) - LN_VECTOR_OFFSET, Ordering::Relaxed);
     // SAFETY: Halts in debugger before entering `deadEnd` on unexpected IRQ.
@@ -163,9 +163,9 @@ pub extern "C" fn ln_soft_system_reset() -> ! {
     let scb = ScbRegisters::ptr();
     // SAFETY: `ScbRegisters::ptr()` points to SCB; writes VTOR=0 and triggers VECTRESET.
     unsafe {
-        write_volatile(&raw mut lnScratchRegister, read_volatile(&(*scb).aircr));
-        write_volatile(&mut (*scb).vtor, 0);
-        write_volatile(&mut (*scb).aircr, SCB_AIRCR_KEY | SCB_AIRCR_VECTRESET);
+        write_volatile(&raw mut lnScratchRegister, read_volatile(&raw const (*scb).aircr));
+        write_volatile(&raw mut (*scb).vtor, 0);
+        write_volatile(&raw mut (*scb).aircr, SCB_AIRCR_KEY | SCB_AIRCR_VECTRESET);
     }
     loop {
         core::hint::spin_loop();
@@ -178,9 +178,9 @@ pub extern "C" fn ln_hard_system_reset() -> ! {
     let scb = ScbRegisters::ptr();
     // SAFETY: `ScbRegisters::ptr()` points to SCB; writes VTOR=0 and triggers SYSRESETREQ.
     unsafe {
-        write_volatile(&raw mut lnScratchRegister, read_volatile(&(*scb).aircr));
-        write_volatile(&mut (*scb).vtor, 0);
-        write_volatile(&mut (*scb).aircr, SCB_AIRCR_KEY | SCB_AIRCR_SYSRESETREQ);
+        write_volatile(&raw mut lnScratchRegister, read_volatile(&raw const (*scb).aircr));
+        write_volatile(&raw mut (*scb).vtor, 0);
+        write_volatile(&raw mut (*scb).aircr, SCB_AIRCR_KEY | SCB_AIRCR_SYSRESETREQ);
     }
     loop {
         core::hint::spin_loop();
@@ -203,7 +203,7 @@ pub unsafe extern "C" fn ln_irq_set_priority(irq_ptr: *const i32, prio: i32) {
     // SAFETY: `irq >= 0` and within NVIC IP table bounds.
     unsafe {
         write_volatile(
-            &mut (*nvic).ip[irq as usize],
+            &raw mut (*nvic).ip[irq as usize],
             (clamped << (8 - CONFIG_PRIO_BITS)) as u8,
         );
     }
@@ -217,9 +217,9 @@ fn enable_disable(enable: bool, irq: i32) {
     // SAFETY: `NvicRegisters::ptr()` points to the Cortex-M NVIC block (`0xE000_E100`).
     unsafe {
         if enable {
-            write_volatile(&mut (*nvic).iser.data[offset], bit);
+            write_volatile(&raw mut (*nvic).iser.data[offset], bit);
         } else {
-            write_volatile(&mut (*nvic).icer.data[offset], bit);
+            write_volatile(&raw mut (*nvic).icer.data[offset], bit);
         }
     }
 }
@@ -310,27 +310,27 @@ pub extern "C" fn ln_irq_sys_init() {
     // SAFETY: Early single-core NVIC & SCB initialization.
     unsafe {
         for i in 0..NVIC_ICER_INIT_WORDS {
-            write_volatile(&mut (*nvic).icer.data[i], u32::MAX);
+            write_volatile(&raw mut (*nvic).icer.data[i], u32::MAX);
         }
 
-        let aircr = (read_volatile(&(*scb).aircr) & SCB_AIRCR_ENDIANNESS_MASK)
+        let aircr = (read_volatile(&raw const (*scb).aircr) & SCB_AIRCR_ENDIANNESS_MASK)
             | SCB_AIRCR_KEY
             | SCB_AIRCR_PRIGROUP_4BITS;
-        write_volatile(&mut (*scb).aircr, aircr);
+        write_volatile(&raw mut (*scb).aircr, aircr);
 
         for irq in LN_IRQ_WWDG..LN_IRQ_ARM_LAST {
             ln_irq_set_priority(&irq, 0);
         }
 
         for i in 0..SCB_SHP_SYSTEM_HANDLERS {
-            write_volatile(&mut (*scb).shp[i], CONFIG_MAX_SYSCALL_INTERRUPT_PRIORITY);
+            write_volatile(&raw mut (*scb).shp[i], CONFIG_MAX_SYSCALL_INTERRUPT_PRIORITY);
         }
 
-        write_volatile(&mut (*scb).vtor, (&raw const LN_VECTOR_TABLE) as u32);
-        let ccr = read_volatile(&(*scb).ccr) | SCB_CCR_DIV_0_TRP | SCB_CCR_STKALIGN;
-        write_volatile(&mut (*scb).ccr, ccr);
-        let shcsr = read_volatile(&(*scb).shcsr) | SCB_SHCSR_FAULTS_ENA;
-        write_volatile(&mut (*scb).shcsr, shcsr);
+        write_volatile(&raw mut (*scb).vtor, (&raw const LN_VECTOR_TABLE) as u32);
+        let ccr = read_volatile(&raw const (*scb).ccr) | SCB_CCR_DIV_0_TRP | SCB_CCR_STKALIGN;
+        write_volatile(&raw mut (*scb).ccr, ccr);
+        let shcsr = read_volatile(&raw const (*scb).shcsr) | SCB_SHCSR_FAULTS_ENA;
+        write_volatile(&raw mut (*scb).shcsr, shcsr);
         asm!("dsb sy", options(nomem, nostack));
     }
 }

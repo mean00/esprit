@@ -40,7 +40,7 @@ pub extern "C" fn ln_run_time_init() {
     let scb = ScbRegisters::ptr();
     // SAFETY: `ScbRegisters::ptr()` points to SCB; resets VTOR to 0 before IRQ init.
     unsafe {
-        write_volatile(&mut (*scb).vtor, 0);
+        write_volatile(&raw mut (*scb).vtor, 0);
     }
     rs_rcu_bluepill::sysclk_gd32fx::clear_reset_flags();
 }

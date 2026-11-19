@@ -8,6 +8,13 @@ pub struct AfioRegisters {
     pub pcf1: u32,
 }
 
+const _: () = assert!(
+    core::mem::offset_of!(AfioRegisters, ec) == 0x00
+        && core::mem::offset_of!(AfioRegisters, extiss) == 0x08
+        && core::mem::offset_of!(AfioRegisters, pcf1) == 0x1c
+        && core::mem::size_of::<AfioRegisters>() == 0x20
+);
+
 impl AfioRegisters {
     #[inline(always)]
     pub fn ptr() -> *mut Self {

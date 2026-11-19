@@ -18,7 +18,7 @@ unsafe extern "C" {
 pub extern "C" fn ln_get_cycle32() -> u32 {
     let systick = SysTickRegisters::ptr();
     // SAFETY: `SysTickRegisters::ptr()` points to the Cortex-M SysTick block (`0xE000_E010`).
-    u32::MAX - unsafe { read_volatile(&(*systick).cvr) }
+    u32::MAX - unsafe { read_volatile(&raw const (*systick).cvr) }
 }
 
 /// `uint64_t lnGetUs64()`
@@ -29,12 +29,12 @@ pub extern "C" fn ln_get_us64() -> u64 {
         // SAFETY: `lnGetMs_c` reads the volatile FreeRTOS millisecond tick counter.
         let before = unsafe { lnGetMs_c() } as u64;
         // SAFETY: `SysTickRegisters::ptr()` points to the Cortex-M SysTick block.
-        let cvr = unsafe { read_volatile(&(*systick).cvr) } as u64;
+        let cvr = unsafe { read_volatile(&raw const (*systick).cvr) } as u64;
         // SAFETY: Re-read `lnGetMs_c` to detect wrap across millisecond boundary.
         let after = unsafe { lnGetMs_c() } as u64;
         if before == after {
             // SAFETY: `rvr` is constant after SysTick initialization.
-            let rvr = unsafe { read_volatile(&(*systick).rvr) } as u64;
+            let rvr = unsafe { read_volatile(&raw const (*systick).rvr) } as u64;
             break (before, cvr, rvr);
         }
     };

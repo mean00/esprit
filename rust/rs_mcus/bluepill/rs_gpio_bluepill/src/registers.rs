@@ -10,6 +10,13 @@ pub struct GpioRegisters {
     pub lock: u32,
 }
 
+const _: () = assert!(
+    core::mem::offset_of!(GpioRegisters, ctl0) == 0x00
+        && core::mem::offset_of!(GpioRegisters, octl) == 0x0c
+        && core::mem::offset_of!(GpioRegisters, lock) == 0x18
+        && core::mem::size_of::<GpioRegisters>() == 0x1c
+);
+
 pub const CTL_MD_INPUT: u32 = 0;
 pub const CTL_INPUT_ANALOG: u32 = 0;
 pub const CTL_INPUT_FLOATING: u32 = 1;

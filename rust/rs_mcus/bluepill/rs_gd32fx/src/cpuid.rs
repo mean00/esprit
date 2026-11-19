@@ -56,21 +56,26 @@ pub extern "C" fn identify() {
 
     let scb = ScbRegisters::ptr();
     // SAFETY: `ScbRegisters::ptr()` points to the Cortex-M System Control Block.
-    let cpuid = unsafe { read_volatile(&(*scb).cpuid) };
+    let cpuid = unsafe { read_volatile(&raw const (*scb).cpuid) };
     CPU_ID.store(cpuid, Ordering::Relaxed);
 
     if ((cpuid >> SCB_CPUID_PARTNO_SHIFT) & SCB_CPUID_PARTNO_MASK) == SCB_CPUID_PARTNO_CM4 {
         MCU.store(LN_MCU_ARM_F4, Ordering::Relaxed);
         let fp = FpuMvfrRegisters::ptr();
         // SAFETY: `FpuMvfrRegisters::ptr()` points to Cortex-M4 MVFR0/MVFR1 (`0xE000_EF40`).
-        let (mvfr0, mvfr1) = unsafe { (read_volatile(&(*fp).mvfr0), read_volatile(&(*fp).mvfr1)) };
+        let (mvfr0, mvfr1) = unsafe {
+            (
+                read_volatile(&raw const (*fp).mvfr0),
+                read_volatile(&raw const (*fp).mvfr1),
+            )
+        };
         MVFR0.store(mvfr0, Ordering::Relaxed);
         MVFR1.store(mvfr1, Ordering::Relaxed);
         if ((mvfr0 >> MVFR0_SIMD_SHIFT) & MVFR0_SIMD_MASK) == MVFR0_HW_MUL_DIV {
             // SAFETY: Enables privileged & unprivileged CP10/CP11 access in SCB->CPACR.
             unsafe {
-                let c = read_volatile(&(*scb).cpacr);
-                write_volatile(&mut (*scb).cpacr, c | SCB_CPACR_FPU_FULL_ACCESS);
+                let c = read_volatile(&raw const (*scb).cpacr);
+                write_volatile(&raw mut (*scb).cpacr, c | SCB_CPACR_FPU_FULL_ACCESS);
             }
         }
     } else {

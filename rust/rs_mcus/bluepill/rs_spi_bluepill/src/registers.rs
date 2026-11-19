@@ -14,6 +14,13 @@ pub struct SpiRegisters {
     pub i2spr: u32,
 }
 
+const _: () = assert!(
+    core::mem::offset_of!(SpiRegisters, cr1) == 0x00
+        && core::mem::offset_of!(SpiRegisters, dr) == 0x0c
+        && core::mem::offset_of!(SpiRegisters, i2spr) == 0x20
+        && core::mem::size_of::<SpiRegisters>() == 0x24
+);
+
 pub const SPI_INSTANCE_0: u32 = 0;
 pub const SPI_INSTANCE_1: u32 = 1;
 pub const SPI_INSTANCE_2: u32 = 2;

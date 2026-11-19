@@ -21,11 +21,22 @@ fn pin_of(number: i32) -> Option<Pin> {
 /// `enum lnGpioMode` has 14 entries, `Floating = 0` .. `UartAlt = 13`.
 #[inline]
 fn mode_of(value: i32) -> Option<Mode> {
-    if (0..=13).contains(&value) {
-        // SAFETY: 0..=13 are all valid discriminants of `Mode`.
-        Some(unsafe { core::mem::transmute::<u32, Mode>(value as u32) })
-    } else {
-        None
+    match value {
+        0 => Some(Mode::Floating),
+        1 => Some(Mode::InputFloating),
+        2 => Some(Mode::InputPullup),
+        3 => Some(Mode::InputPulldown),
+        4 => Some(Mode::Output),
+        5 => Some(Mode::OutputOpenDrain),
+        6 => Some(Mode::AlternatePushPull),
+        7 => Some(Mode::AlternateOpenDrain),
+        8 => Some(Mode::Pwm),
+        9 => Some(Mode::AdcMode),
+        10 => Some(Mode::DacMode),
+        11 => Some(Mode::Uart),
+        12 => Some(Mode::SpiMode),
+        13 => Some(Mode::UartAlt),
+        _ => None,
     }
 }
 

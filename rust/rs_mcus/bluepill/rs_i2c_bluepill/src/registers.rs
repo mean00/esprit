@@ -14,6 +14,13 @@ pub struct I2cRegisters {
     pub trise: u32,
 }
 
+const _: () = assert!(
+    core::mem::offset_of!(I2cRegisters, cr1) == 0x00
+        && core::mem::offset_of!(I2cRegisters, dr) == 0x10
+        && core::mem::offset_of!(I2cRegisters, trise) == 0x20
+        && core::mem::size_of::<I2cRegisters>() == 0x24
+);
+
 impl I2cRegisters {
     #[inline(always)]
     pub fn ptr(instance: u32) -> *mut Self {
