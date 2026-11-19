@@ -7,7 +7,9 @@ const PENDSVSET_BIT: u32 = 1 << 28;
 pub fn in_isr() -> bool {
     let ipsr: u32;
     // SAFETY: Reading IPSR has no side effects.
-    unsafe { core::arch::asm!("mrs {}, ipsr", out(reg) ipsr, options(nomem, nostack, preserves_flags)) };
+    unsafe {
+        core::arch::asm!("mrs {}, ipsr", out(reg) ipsr, options(nomem, nostack, preserves_flags))
+    };
     ipsr != 0
 }
 

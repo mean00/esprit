@@ -148,13 +148,11 @@ extern "C" void deadEnd(int code)
 /**
  *
  */
+extern "C" void rom_reset_usb_boot(uint32_t usb_activity_gpio_pin_mask, uint32_t disable_interface_mask);
+
 void lnRp2040_reboot_to_usb()
 {
-    // we hardcode the address for the momment
-    // NOTE: hardcoded ROM address
-    typedef void *cb_usb_reset(uint32_t a, uint32_t b);
-    cb_usb_reset *reset = (cb_usb_reset *)0x2591;
-    reset(0, 0);
+    rom_reset_usb_boot(0, 0);
 }
 /**
  *
