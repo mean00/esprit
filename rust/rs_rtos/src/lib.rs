@@ -51,6 +51,8 @@ pub mod c_fast_event;
 mod kernel;
 
 pub mod critical;
+/// Low-overhead static singletons (`LateSingleton`, `ConstSingleton`).
+pub mod singleton;
 /// Static cells for driver state (task side, critical-section guarded).
 pub mod sync_cell;
 pub mod sync;
@@ -60,6 +62,7 @@ pub mod task;
 pub mod timer;
 
 pub use critical::{scheduler_running, with_critical, CriticalSection};
+pub use singleton::{ConstSingleton, LateSingleton};
 pub use sync::{
     Arc, BinarySemaphore, CountingSemaphore, LazyLock, Mutex, MutexGuard, OnceLock,
     RecursiveMutex, RecursiveMutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuard,

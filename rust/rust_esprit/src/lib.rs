@@ -184,7 +184,7 @@ cfg_if::cfg_if! {
 // ---------------------------------------------------------------------------
 
 mod gpio;
-pub use rs_rtos::{event, queue, sync, task};
+pub use rs_rtos::{ConstSingleton, LateSingleton, event, queue, singleton, sync, task};
 mod logger;
 /// The Esprit logger's C ABI (`lnDebug.cpp`) in Rust: CMake `USE_RUST_LOGGER`.
 #[cfg(feature = "rust_logger")]
