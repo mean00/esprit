@@ -28,7 +28,13 @@ pub struct AdcRegisters {
     pub idata2: u32,
     pub idata3: u32,
     pub rdata: u32,
+    _reserved_50_7c: [u32; 12],
+    /// Oversampling control register (`OVSAMPCTL` / `OVRS`, 0x80, GD32F30x).
+    pub ovsampctl: u32,
 }
+
+const _: () = assert!(core::mem::offset_of!(AdcRegisters, rdata) == 0x4C);
+const _: () = assert!(core::mem::offset_of!(AdcRegisters, ovsampctl) == 0x80);
 
 impl AdcRegisters {
     /// Register block of ADC `instance` (`0` = ADC1, `1` = ADC2, `2` = ADC3).
@@ -53,8 +59,22 @@ pub const ADC_STAT_STIC: u32 = 1 << 3; // Start inserted conversion flag
 pub const ADC_STAT_STRC: u32 = 1 << 4; // Start regular conversion flag
 
 // --- CTL0 register bits ---
+pub const ADC_CTL0_WDCHSEL_MASK: u32 = 0x1F;
+pub const ADC_CTL0_EOCIE: u32 = 1 << 5;  // End-of-conversion interrupt enable
+pub const ADC_CTL0_WDEIE: u32 = 1 << 6;  // Analog watchdog interrupt enable
 pub const ADC_CTL0_SM: u32 = 1 << 8;     // Scan mode enable
+pub const ADC_CTL0_WDSC: u32 = 1 << 9;   // Watchdog single channel enable
+pub const ADC_CTL0_DISRC: u32 = 1 << 11; // Discontinuous mode on regular channels
+pub const ADC_CTL0_RWDEN: u32 = 1 << 23; // Regular channel analog watchdog enable
 pub const ADC_CTL0_BUFEN: u32 = 1 << 26; // Input buffer enable (CH32V3x only)
+
+// --- OVSAMPCTL (GD32F30x, 0x80) register bits ---
+pub const ADC_OVSAMPCTL_OVSEN: u32 = 1 << 0;
+pub const ADC_OVSAMPCTL_OVSR_SHIFT: u32 = 2;
+pub const ADC_OVSAMPCTL_OVSR_MASK: u32 = 0x7 << ADC_OVSAMPCTL_OVSR_SHIFT;
+pub const ADC_OVSAMPCTL_OVSS_SHIFT: u32 = 5;
+pub const ADC_OVSAMPCTL_OVSS_MASK: u32 = 0xF << ADC_OVSAMPCTL_OVSS_SHIFT;
+pub const ADC_OVSAMPCTL_TOVS: u32 = 1 << 9;
 
 // --- CTL1 register bits ---
 pub const ADC_CTL1_ADCON: u32 = 1 << 0;   // ADC converter enable / power-on

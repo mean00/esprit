@@ -83,9 +83,12 @@ pub const RCU_AHB_USBFS: u32 = 1 << 12;
 pub const RCU_AHB_ETHMAC: u32 = 7 << 14;
 pub const RCU_AHBRST_ETHMAC: u32 = 1 << 14;
 
-// --- CFG0 ADC Prescaler (bits [15:14]) ---
-pub const LN_RCU_CFG0_ADCPSC_MASK: u32 = 0x3 << 14;
-pub const LN_RCU_CFG0_ADCPSC_DIV8: u32 = 0x3 << 14;
+// --- CFG0 ADC Prescaler (bits [15:14], plus bit 28 on GD32F30x) ---
+pub const LN_RCU_CFG0_ADCPSC_LOW_SHIFT: u32 = 14;
+pub const LN_RCU_CFG0_ADCPSC_MASK: u32 = 0x3 << LN_RCU_CFG0_ADCPSC_LOW_SHIFT;
+pub const LN_RCU_CFG0_ADCPSC_HIGH_BIT: u32 = 1 << 28;
+pub const LN_RCU_CFG0_ADCPSC_FULL_MASK: u32 = LN_RCU_CFG0_ADCPSC_HIGH_BIT | LN_RCU_CFG0_ADCPSC_MASK;
+pub const LN_RCU_CFG0_ADCPSC_DIV8: u32 = 0x3 << LN_RCU_CFG0_ADCPSC_LOW_SHIFT;
 
 // --- CFG0 USB Prescaler ---
 pub const LN_RCU_CFG0_USBPSC_SHIFT: u32 = 22;

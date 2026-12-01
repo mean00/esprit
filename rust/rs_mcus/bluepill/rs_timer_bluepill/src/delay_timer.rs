@@ -8,7 +8,8 @@
 use crate::registers::*;
 use crate::timer::Timer;
 use core::ffi::c_void;
-use core::ptr::{read_volatile, write_volatile};
+use core::ptr::{null_mut, read_volatile, write_volatile};
+use core::sync::atomic::{AtomicPtr, Ordering};
 use rs_mcu_traits::handler::HandlerTable;
 use rs_mcu_traits::timer;
 use rs_mcu_traits::Result as HalResult;
@@ -21,18 +22,6 @@ pub type DelayTimerCallback = Option<unsafe extern "C" fn(cookie: *mut c_void)>;
 static DELAY_HANDLERS: HandlerTable<dyn timer::DelayHandler, TIMER_MAX_INSTANCES> =
     HandlerTable::new();
 
-/// Adapter from the family's C-style callback to the typed handler of the trait.
-///
-/// The cookie is the timer index, which is how the trampoline finds the handler
-/// the caller installed.
-unsafe extern "C" fn delay_trampoline(cookie: *mut c_void) {
-    // SAFETY: the handler was installed before the interrupt was enabled, and the
-    // interrupt is the only reader.
-    if let Some(handler) = unsafe { DELAY_HANDLERS.isr_get(cookie as usize) } {
-        handler.on_elapsed();
-    }
-}
-
 unsafe extern "C" {
     #[link_name = "\u{1}_Z17lnEnableInterruptRK5LnIRQ"]
     fn ln_enable_interrupt(irq: *const u32);
@@ -41,22 +30,13 @@ unsafe extern "C" {
     fn ln_disable_interrupt(irq: *const u32);
 }
 
-// Global dispatch table for C callbacks (matching C++ `timerInstances[5]`).
-#[derive(Copy, Clone)]
-struct RawCallbackEntry {
-    handler: DelayTimerCallback,
-    cookie: *mut c_void,
-}
-
-static RAW_CALLBACKS: rs_mcu_traits::SyncCell<[RawCallbackEntry; TIMER_MAX_INSTANCES]> =
-    rs_mcu_traits::SyncCell::new(
-        [const {
-            RawCallbackEntry {
-                handler: None,
-                cookie: core::ptr::null_mut(),
-            }
-        }; TIMER_MAX_INSTANCES],
-    );
+// Lock-free ISR-safe dispatch table for raw C callbacks (matching `rs_dma_bluepill`).
+// Using `AtomicPtr` avoids calling `critical_section::with` (`vPortEnterCritical`) inside
+// `TIMERx_IRQHandler`, which triggers FreeRTOS `configASSERT` on Cortex-M4.
+static RAW_HANDLERS: [AtomicPtr<()>; TIMER_MAX_INSTANCES] =
+    [const { AtomicPtr::new(null_mut()) }; TIMER_MAX_INSTANCES];
+static RAW_COOKIES: [AtomicPtr<c_void>; TIMER_MAX_INSTANCES] =
+    [const { AtomicPtr::new(null_mut()) }; TIMER_MAX_INSTANCES];
 
 /// Hardware microsecond delay alarm timer with update interrupt callback.
 pub struct DelayTimer {
@@ -103,9 +83,12 @@ impl DelayTimer {
     pub fn set_interrupt(&mut self, handler: DelayTimerCallback, cookie: *mut c_void) {
         self.handler = handler;
         self.cookie = cookie;
-        critical_section::with(|_| unsafe {
-            (*RAW_CALLBACKS.as_ptr())[self.timer_idx as usize] = RawCallbackEntry { handler, cookie };
-        });
+        let idx = self.timer_idx as usize;
+        if idx < TIMER_MAX_INSTANCES {
+            let fn_ptr = handler.map_or(null_mut(), |f| f as *mut ());
+            RAW_COOKIES[idx].store(cookie, Ordering::Release);
+            RAW_HANDLERS[idx].store(fn_ptr, Ordering::Release);
+        }
     }
 
     /// Enable the hardware timer update interrupt in NVIC/PFIC and DIEN.
@@ -197,17 +180,10 @@ impl timer::DelayTimer for DelayTimer {
         Ok(())
     }
 
-    /// Typed handler: the family keeps its C-style callback, and the trampoline
-    /// below looks the handler up by timer index (the cookie).
+    /// Typed handler dispatched directly by `delay_timer_interrupt_handler`.
     fn set_handler(&mut self, handler: Option<&'static dyn timer::DelayHandler>) {
         DELAY_HANDLERS.set(self.timer_idx as usize, handler);
-        match handler {
-            Some(_) => {
-                let cookie = self.timer_idx as usize as *mut core::ffi::c_void;
-                self.set_interrupt(Some(delay_trampoline), cookie);
-            }
-            None => self.set_interrupt(None, core::ptr::null_mut()),
-        }
+        self.set_interrupt(None, null_mut());
     }
 
     fn enable_interrupt(&mut self) {
@@ -223,13 +199,12 @@ impl Drop for DelayTimer {
     fn drop(&mut self) {
         self.timer.disable();
         self.disable_interrupt();
-        critical_section::with(|_| unsafe {
-            (*RAW_CALLBACKS.as_ptr())[self.timer_idx as usize] = RawCallbackEntry {
-                handler: None,
-                cookie: core::ptr::null_mut(),
-            };
-        });
-        DELAY_HANDLERS.set(self.timer_idx as usize, None);
+        let idx = self.timer_idx as usize;
+        if idx < TIMER_MAX_INSTANCES {
+            RAW_HANDLERS[idx].store(null_mut(), Ordering::Release);
+            RAW_COOKIES[idx].store(null_mut(), Ordering::Release);
+        }
+        DELAY_HANDLERS.set(idx, None);
     }
 }
 
@@ -257,11 +232,10 @@ pub fn delay_timer_interrupt_handler(timer_id: usize) {
         write_volatile(ctl0_ptr, ctl0);
     }
 
-    let (cb, cookie) = critical_section::with(|_| unsafe {
-        let entry = &(*RAW_CALLBACKS.as_ptr())[timer_id];
-        (entry.handler, entry.cookie)
-    });
-    if let Some(handler) = cb {
+    let fn_ptr = RAW_HANDLERS[timer_id].load(Ordering::Acquire);
+    if !fn_ptr.is_null() {
+        let cookie = RAW_COOKIES[timer_id].load(Ordering::Acquire);
+        let handler: unsafe extern "C" fn(*mut c_void) = unsafe { core::mem::transmute(fn_ptr) };
         unsafe { handler(cookie) };
     }
 

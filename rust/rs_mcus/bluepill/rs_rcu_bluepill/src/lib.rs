@@ -85,6 +85,33 @@ fn get_periph_info(periph: Peripheral) -> Option<PeripheralInfo> {
     }
 }
 
+/// APB2-to-ADC clock prescaler (`RCU_CFG0.ADCPSC`).
+#[repr(u8)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum AdcPrescaler {
+    Div2 = 0,
+    Div4 = 1,
+    Div6 = 2,
+    Div8 = 3,
+    Div12 = 5,
+    Div16 = 7,
+}
+
+/// Set the APB2-to-ADC clock divider in `RCU_CFG0`.
+#[inline(always)]
+pub fn set_adc_prescaler(prescaler: AdcPrescaler) {
+    let raw = prescaler as u32;
+    let low = (raw & 0x3) << LN_RCU_CFG0_ADCPSC_LOW_SHIFT;
+    let high = if (raw & 0x4) != 0 {
+        LN_RCU_CFG0_ADCPSC_HIGH_BIT
+    } else {
+        0
+    };
+    unsafe {
+        modify_reg!(cfg0, |v| (v & !LN_RCU_CFG0_ADCPSC_FULL_MASK) | low | high);
+    }
+}
+
 #[inline(always)]
 pub fn enable(periph: Peripheral) {
     if matches!(periph, Peripheral::Adc0 | Peripheral::Adc1) {
