@@ -51,6 +51,7 @@ pub const TIMER_DIEN_CH_DMA_BASE_BIT: u32 = 9; // CH0DEN = 1<<9, CH1DEN = 1<<10,
 
 pub const TIMER_DMAINTEN_UPIE: u32 = 1 << 0; // Update interrupt enable
 pub const TIMER_INTF_UPIF: u32 = 1 << 0;     // Update interrupt flag
+pub const TIMER_SWEVG_UPG: u32 = 1 << 0;     // Update generation (latches PSC/CAR shadow regs)
 
 pub const TIMER_CHCTL_MODE_FORCE_LOW: u32 = 0x4;
 pub const TIMER_CHCTL_MODE_PWM0: u32 = 0x6;

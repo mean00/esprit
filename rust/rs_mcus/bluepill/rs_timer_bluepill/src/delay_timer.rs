@@ -129,23 +129,33 @@ impl DelayTimer {
             _ => Peripheral::Timer1,
         };
 
-        let clock = get_clock(periph) / HZ_PER_MHZ; // in MHz => clock cycles per µs
-        let cycles = duration_us * clock;
-        let psc = cycles >> TIMER_PRESCALER_SHIFT;
-        let mut car = cycles & TIMER_PRESCALER_MASK;
-        if car > 0 {
-            car -= 1;
-        }
+        let clock = (get_clock(periph) / HZ_PER_MHZ).max(1); // clock cycles per µs
+        let us = duration_us.max(1);
+        let (psc, car) = if let Some(cycles) = us.checked_mul(clock) {
+            let psc = ((cycles - 1) >> TIMER_PRESCALER_SHIFT).min(TIMER_PRESCALER_MASK);
+            let div = psc + 1;
+            let car = ((cycles + div / 2) / div)
+                .saturating_sub(1)
+                .clamp(1, TIMER_PRESCALER_MASK);
+            (psc, car)
+        } else {
+            // Fallback for multi-minute delays (> 44.7 s at 96 MHz): 1 ms prescaled ticks.
+            let psc = (clock * 1_000).saturating_sub(1).min(TIMER_PRESCALER_MASK);
+            let car = (us / 1_000).saturating_sub(1).clamp(1, TIMER_PRESCALER_MASK);
+            (psc, car)
+        };
 
         let regs = TimerRegisters::ptr(self.timer_idx);
         unsafe {
             rs_mcu_traits::reg_write!(regs, ctl0, TIMER_CTL0_SPM | TIMER_CTL0_UPS);
             rs_mcu_traits::reg_write!(regs, ctl1, 0);
             rs_mcu_traits::reg_write!(regs, dien, 0);
-            rs_mcu_traits::reg_write!(regs, intf, 0);
             rs_mcu_traits::reg_write!(regs, psc, psc);
             rs_mcu_traits::reg_write!(regs, car, car);
             rs_mcu_traits::reg_write!(regs, cnt, 0);
+            // Latch PSC and CAR into hardware shadow registers; UPS=1 prevents UPG from asserting UPIF.
+            rs_mcu_traits::reg_write!(regs, swevg, TIMER_SWEVG_UPG);
+            rs_mcu_traits::reg_write!(regs, intf, 0);
         }
 
         self.enable_interrupt();
