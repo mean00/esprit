@@ -33,7 +33,7 @@ const DEFAULT_ENTRY_TASK_STACK_BYTES: u32 = 1024;
 const DEFAULT_ENTRY_TASK_PRIORITY: u32 = 2;
 const FPU_CONTEXT_SLACK_WORDS: usize = 32;
 
-const CONFIG_TOTAL_HEAP_SIZE: usize = mcu::runtime::CONFIG_TOTAL_HEAP_SIZE;
+use crate::generated_config::CONFIG_TOTAL_HEAP_SIZE;
 const ENTRY_TASK_STACK_BYTES: u32 =
     parse_env_u32(option_env!("LN_INITIAL_STACK_SIZE"), DEFAULT_ENTRY_TASK_STACK_BYTES);
 const ENTRY_TASK_PRIORITY: freertos::UBaseType_t =

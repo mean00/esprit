@@ -214,6 +214,7 @@ pub use gpio::set_spi_pins;
 pub use rs_mcu_traits::exti::{Edge, Exti, ExtiHandler};
 // Platform-specific peripheral driver selections, low-level crate re-exports,
 // and startup / link anchors (`platform/{rp2xxx,bluepill,wrapped}.rs`).
+mod generated_config;
 cfg_if::cfg_if! {
     if #[cfg(feature = "rp2xxx")] {
         #[path = "platform/rp2xxx.rs"]
