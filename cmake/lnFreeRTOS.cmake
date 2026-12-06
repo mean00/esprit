@@ -15,6 +15,17 @@ endforeach(
   timers.c)
 
 add_definitions("-DLN_FREERTOS_HEAP_SIZE=(${LN_MCU_RAM_SIZE}-${LN_MCU_STATIC_RAM}-1)")
+if(DEFINED LN_MCU_RAM_SIZE AND DEFINED LN_MCU_STATIC_RAM)
+  math(EXPR LN_FREERTOS_HEAP_SIZE_KB "${LN_MCU_RAM_SIZE} - ${LN_MCU_STATIC_RAM} - 1")
+  math(EXPR LN_CONFIG_TOTAL_HEAP_SIZE "${LN_FREERTOS_HEAP_SIZE_KB} * 1024")
+  if(LN_CONFIG_TOTAL_HEAP_SIZE LESS_EQUAL 0)
+    message(FATAL_ERROR "Invalid FreeRTOS heap size: ${LN_CONFIG_TOTAL_HEAP_SIZE} (RAM=${LN_MCU_RAM_SIZE}K, STATIC=${LN_MCU_STATIC_RAM}K)")
+  endif()
+  configure_file(
+    ${ESPRIT_ROOT}/rust/rust_esprit/src/generated_config.rs.in
+    ${ESPRIT_ROOT}/rust/rust_esprit/src/generated_config.rs
+    @ONLY)
+endif()
 
 set(MEM ${FOS}/portable/MemMang/heap_4.c)
 #
