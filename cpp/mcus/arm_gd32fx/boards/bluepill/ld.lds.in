@@ -68,9 +68,6 @@ GROUP(libnosys.a)
  */
 /*INCLUDE vector_symbols.inc*/
 
-/* STM32 vector table. */
-EXTERN(__stm32_vector_table)
-
 /* C runtime initialization function. */
 EXTERN(start_c)
 
@@ -92,9 +89,9 @@ SECTIONS
       {
         __text_start__ = .;
         /*
-         * STM32 vector table.  Leave this here.  Yes, really.
+         * STM32/GD32 vector table (`LN_VECTOR_TABLE` in `LNVECTOR`).
          */
-        *(.stm32.interrupt_vector)
+        KEEP(*(LNVECTOR))
 
         /*
          * Program code and vague linking
