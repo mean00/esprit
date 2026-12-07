@@ -3,4 +3,4 @@
 
 /// Total FreeRTOS heap size in bytes (`(LN_MCU_RAM_SIZE - LN_MCU_STATIC_RAM - 1) * 1024`).
 #[allow(dead_code)]
-pub const CONFIG_TOTAL_HEAP_SIZE: usize = 164864;
+pub const CONFIG_TOTAL_HEAP_SIZE: usize = 24576;

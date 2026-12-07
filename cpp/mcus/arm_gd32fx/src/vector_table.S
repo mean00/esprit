@@ -24,19 +24,19 @@
  * SOFTWARE.
  *****************************************************************************/
 
-/* STM32F1 performance line vector table */
+/* Cortex-M initial vector table */
 
 
-	.section	".stm32.interrupt_vector"
+	.section	".cortexm.initial_vector"
 
-	.globl	__stm32_vector_table
-	.type	__stm32_vector_table, %object
+	.globl	cortexm_initial_vector_table
+	.type	cortexm_initial_vector_table, %object
 
-__stm32_vector_table:
+cortexm_initial_vector_table:
 /* CM3 core interrupts */
 	.long	__msp_init-4
 	.long	__exc_reset
 	.word   0x1234
 	.word   0x5678
-	.size	__stm32_vector_table, . - __stm32_vector_table
+	.size	cortexm_initial_vector_table, . - cortexm_initial_vector_table
 

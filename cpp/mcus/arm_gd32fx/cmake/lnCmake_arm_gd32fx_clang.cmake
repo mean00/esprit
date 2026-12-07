@@ -10,7 +10,8 @@ macro(GENERATE_GD32_FIRMWARE target)
     endif()
     add_executable(${target} ${_ln_exe_srcs})
   else()
-    add_executable(${target} ${ARGN} ${LN_MCU_FOLDER}/src/start.S ${LN_MCU_FOLDER}/src/start.cpp)
+    add_executable(${target} ${ARGN} ${LN_MCU_FOLDER}/src/start.S ${LN_MCU_FOLDER}/src/start.cpp
+                             ${LN_MCU_FOLDER}/src/vector_table.S)
   endif()
   # TARGET_LINK_LIBRARIES(${target} PUBLIC ${USED_LIBS} ) # duplicates are NOT a mistake ! duplicates are NOT a mistake
   # !

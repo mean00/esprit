@@ -68,6 +68,9 @@ GROUP(libc.a libm.a libclang_rt.builtins.a)
  */
 /*INCLUDE vector_symbols.inc*/
 
+/* Cortex-M initial vector table. */
+EXTERN(cortexm_initial_vector_table)
+
 /* C runtime initialization function. */
 EXTERN(start_c)
 
@@ -88,6 +91,10 @@ SECTIONS
     .text :
       {
         __text_start__ = .;
+        /*
+         * STM32/GD32 initial vector table (MSP, Reset, 0x1234, 0x5678).
+         */
+        KEEP(*(.cortexm.initial_vector))
         /*
          * STM32/GD32 vector table (`LN_VECTOR_TABLE` in `LNVECTOR`).
          */
