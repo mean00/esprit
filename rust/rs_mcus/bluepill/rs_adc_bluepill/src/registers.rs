@@ -38,7 +38,8 @@ const _: () = assert!(
         && core::mem::offset_of!(AdcRegisters, wdht) == 0x24
         && core::mem::offset_of!(AdcRegisters, wdlt) == 0x28
         && core::mem::offset_of!(AdcRegisters, rdata) == 0x4c
-        && core::mem::size_of::<AdcRegisters>() == 0x50
+        && core::mem::offset_of!(AdcRegisters, ovsampctl) == 0x80
+        && core::mem::size_of::<AdcRegisters>() == 0x84
 );
 
 impl AdcRegisters {

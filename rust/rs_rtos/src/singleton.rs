@@ -54,6 +54,25 @@ use core::cell::UnsafeCell;
 #[cfg(debug_assertions)]
 use core::sync::atomic::{AtomicBool, Ordering};
 
+#[cfg(debug_assertions)]
+#[inline(always)]
+fn try_acquire_borrow(flag: &AtomicBool) -> bool {
+    #[cfg(target_has_atomic = "8")]
+    {
+        !flag.swap(true, Ordering::Acquire)
+    }
+    #[cfg(not(target_has_atomic = "8"))]
+    {
+        critical_section::with(|_| {
+            let was = flag.load(Ordering::Acquire);
+            if !was {
+                flag.store(true, Ordering::Release);
+            }
+            !was
+        })
+    }
+}
+
 /// Runtime-initialized static singleton with scoped `&mut T` access.
 ///
 /// Use for drivers or objects that cannot be constructed in a `const fn` and
@@ -143,7 +162,7 @@ impl<T> LateSingleton<T> {
     fn with_slot<R>(&self, f: impl FnOnce(&mut Option<T>) -> R) -> R {
         #[cfg(debug_assertions)]
         assert!(
-            !self.borrowed.swap(true, Ordering::Acquire),
+            try_acquire_borrow(&self.borrowed),
             "re-entrant or concurrent borrow of LateSingleton"
         );
         // SAFETY: Scoped borrow; caller guarantees single-task or externally
@@ -185,7 +204,7 @@ impl<T> ConstSingleton<T> {
     pub fn with<R>(&self, f: impl FnOnce(&mut T) -> R) -> R {
         #[cfg(debug_assertions)]
         assert!(
-            !self.borrowed.swap(true, Ordering::Acquire),
+            try_acquire_borrow(&self.borrowed),
             "re-entrant or concurrent borrow of ConstSingleton"
         );
         // SAFETY: Scoped borrow; caller guarantees single-task or externally
