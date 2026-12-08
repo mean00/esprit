@@ -179,6 +179,7 @@ wrapped = [
 # C ABI here (logger_c.rs).  Needs the Bluepill UART/DMA backends, and a nightly
 # compiler (c_variadic).
 rust_logger = []
+no_logger = []
 # Which UART the logger writes to when nothing is redirected (CMake
 # LN_DEBUG_UART, C++ `LN_DEBUG_UART`): the default is instance 0 / USART0.
 logger_uart1 = []

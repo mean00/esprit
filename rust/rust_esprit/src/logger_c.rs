@@ -35,35 +35,85 @@
 //! `vsnprintf` -> `vfprintf`, which `ln_libc.cpp` replaces with
 //! `do_assert("vfprintf")`.
 
+#[cfg(not(feature = "no_logger"))]
 use core::cell::UnsafeCell;
-use core::ffi::{CStr, VaList, c_char, c_int};
+#[cfg(not(feature = "no_logger"))]
+use core::ffi::{CStr, VaList};
+use core::ffi::{c_char, c_int};
+#[cfg(not(feature = "no_logger"))]
 use rs_rtos::Mutex;
-#[cfg(feature = "bluepill")]
+#[cfg(all(not(feature = "no_logger"), feature = "bluepill"))]
 use rs_uart_bluepill::BufferedTx;
-#[cfg(feature = "rp2xxx")]
+#[cfg(all(not(feature = "no_logger"), feature = "rp2xxx"))]
 use rs_uart_rp2xxx::BufferedTx;
-
-/// The C++ logger's `static char buffer[128]` (`Logger` and `Logger_C` each have
-/// their own, so keep two).
-const LINE_SIZE: usize = 128;
-
-/// The C++ logger runs the debug UART at a fixed speed (`setSpeed(115200)`).
-const BAUDRATE: u32 = 115200;
-
-// UART the logger writes to when nothing is redirected: `lnDebug.cpp`'s
-// `int debugUart = 0;` (overridable by CMake `LN_DEBUG_UART`, which maps to
-// these features), i.e. USART0 on PA9.
-#[cfg(feature = "logger_uart1")]
-const LOGGER_UART: u32 = 1;
-#[cfg(feature = "logger_uart2")]
-const LOGGER_UART: u32 = 2;
-#[cfg(not(any(feature = "logger_uart1", feature = "logger_uart2")))]
-const LOGGER_UART: u32 = 0;
-#[cfg(all(feature = "logger_uart1", feature = "logger_uart2"))]
-compile_error!("logger_uart1 and logger_uart2 are mutually exclusive");
 
 /// The C++ `lnLoggerFunction`: `void (*)(int n, const char *data)`.
 pub type LoggerFn = Option<unsafe extern "C" fn(n: c_int, data: *const c_char)>;
+
+/// `volatile uint32_t lnScratchRegister` (esprit.h).
+#[unsafe(no_mangle)]
+pub static mut lnScratchRegister: u32 = 0;
+
+#[cfg(feature = "no_logger")]
+mod no_logger_stubs {
+    use super::LoggerFn;
+    use core::ffi::{c_char, c_int};
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger_chars(_n: c_int, _data: *const c_char) {}
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger(_fmt: *const c_char, _args: ...) {}
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger_C(_fmt: *const c_char, _args: ...) -> c_int {
+        0
+    }
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn setLogger(_f: LoggerFn) {}
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn LoggerInitMutex() {}
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn LoggerInit() {}
+
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger_crash(_st: *const c_char) {}
+}
+#[cfg(feature = "no_logger")]
+pub use no_logger_stubs::*;
+
+#[cfg(not(feature = "no_logger"))]
+mod active_logger {
+    use super::LoggerFn;
+    use core::cell::UnsafeCell;
+    use core::ffi::{CStr, VaList, c_char, c_int};
+    use rs_rtos::Mutex;
+    #[cfg(feature = "bluepill")]
+    use rs_uart_bluepill::BufferedTx;
+    #[cfg(feature = "rp2xxx")]
+    use rs_uart_rp2xxx::BufferedTx;
+
+    /// The C++ logger's `static char buffer[128]` (`Logger` and `Logger_C` each have
+    /// their own, so keep two).
+    const LINE_SIZE: usize = 128;
+
+    /// The C++ logger runs the debug UART at a fixed speed (`setSpeed(115200)`).
+    const BAUDRATE: u32 = 115200;
+
+    // UART the logger writes to when nothing is redirected: `lnDebug.cpp`'s
+    // `int debugUart = 0;` (overridable by CMake `LN_DEBUG_UART`, which maps to
+    // these features), i.e. USART0 on PA9.
+    #[cfg(feature = "logger_uart1")]
+    const LOGGER_UART: u32 = 1;
+    #[cfg(feature = "logger_uart2")]
+    const LOGGER_UART: u32 = 2;
+    #[cfg(not(any(feature = "logger_uart1", feature = "logger_uart2")))]
+    const LOGGER_UART: u32 = 0;
+    #[cfg(all(feature = "logger_uart1", feature = "logger_uart2"))]
+    compile_error!("logger_uart1 and logger_uart2 are mutually exclusive");
 
 /// Serialises every log line and protects the two format buffers below, exactly
 /// like the C++ `static lnMutex loggerMutex`.  `Mutex` is recursive and keeps
@@ -217,22 +267,18 @@ pub unsafe extern "C" fn LoggerInit() {
 /// `serial0->init(); serial0->setSpeed(115200); serial0->rawWrite(strlen(st), st)`.
 /// `raw_write` is polled (no interrupt, no DMA), so it works whatever state the
 /// system is in.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Logger_crash(st: *const c_char) {
-    if st.is_null() {
-        return;
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger_crash(st: *const c_char) {
+        if st.is_null() {
+            return;
+        }
+        SINK.init(BAUDRATE);
+        // SAFETY: `st` is a NUL terminated C string (the C++ code runs strlen on it).
+        let text = unsafe { CStr::from_ptr(st) }.to_bytes();
+        SINK.raw_write(text);
     }
-    SINK.init(BAUDRATE);
-    // SAFETY: `st` is a NUL terminated C string (the C++ code runs strlen on it).
-    let text = unsafe { CStr::from_ptr(st) }.to_bytes();
-    SINK.raw_write(text);
-}
-
-/// `volatile uint32_t lnScratchRegister` (esprit.h): the global the per-MCU code
-/// pokes to keep a store from being optimised away.  Volatility is a property of
-/// the accesses -- the C ones stay volatile -- so a plain word is the same
-/// object.
-#[unsafe(no_mangle)]
-pub static mut lnScratchRegister: u32 = 0;
+} // mod active_logger
+#[cfg(not(feature = "no_logger"))]
+pub use active_logger::*;
 
 // EOF
