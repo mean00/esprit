@@ -15,6 +15,8 @@
 //! documents what those numbers mean; the contract they have to satisfy is in
 //! `super` (`kernel/mod.rs`).
 
-mod generated;
+mod generated {
+    include!(concat!(env!("OUT_DIR"), "/freertos_generated.rs"));
+}
 
 pub(crate) use generated::*;

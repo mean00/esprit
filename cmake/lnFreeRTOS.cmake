@@ -57,7 +57,7 @@ if(CMAKE_NM)
     freertos_struct_header ALL
     COMMAND
       ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DOBJ=$<TARGET_OBJECTS:freertos_struct_probe>
-      -DRUST_OUT=${ESPRIT_ROOT}/rust/rs_rtos/src/kernel/esprit/generated.rs
+      -DRUST_OUT=${CMAKE_BINARY_DIR}/freertos_generated.rs
       -DOUT=${CMAKE_BINARY_DIR}/freertos_struct.h "-DWHO=${LN_ARCH}/${LN_MCU} ${LN_BOARD_NAME}" -P
       ${ESPRIT_ROOT}/cmake/lnFreeRTOS_structs.cmake
     DEPENDS freertos_struct_probe
