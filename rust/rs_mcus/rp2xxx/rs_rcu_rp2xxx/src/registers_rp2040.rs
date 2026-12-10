@@ -57,7 +57,10 @@ pub fn get_reset_bit(periph: Peripheral) -> Option<u32> {
         Peripheral::Uart1 => Some(resets::UART1),
         Peripheral::Timer0 | Peripheral::Timer1 => Some(resets::TIMER),
         Peripheral::Usb => Some(resets::USBCTRL),
-        Peripheral::GpioA | Peripheral::GpioB | Peripheral::GpioC | Peripheral::GpioD
+        Peripheral::GpioA
+        | Peripheral::GpioB
+        | Peripheral::GpioC
+        | Peripheral::GpioD
         | Peripheral::GpioE => Some(resets::IO_BANK0),
         _ => None,
     }

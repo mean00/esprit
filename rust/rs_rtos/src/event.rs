@@ -24,8 +24,8 @@ use core::ffi::c_void;
 
 #[cfg(any(feature = "esp32", feature = "external_std", not(target_os = "none")))]
 mod backend {
-    use core::ffi::c_void;
     use crate::c_fast_event as rn_fast_event_c;
+    use core::ffi::c_void;
 
     pub fn create() -> *mut c_void {
         let raw = unsafe { rn_fast_event_c::lnfast_event_group_create() };
@@ -34,32 +34,59 @@ mod backend {
     }
 
     pub unsafe fn delete(raw: *mut c_void) {
-        unsafe { rn_fast_event_c::lnfast_event_group_delete(raw as *mut rn_fast_event_c::lnfast_event_group_c) };
+        unsafe {
+            rn_fast_event_c::lnfast_event_group_delete(
+                raw as *mut rn_fast_event_c::lnfast_event_group_c,
+            )
+        };
     }
 
     pub unsafe fn take_ownership(raw: *mut c_void) {
-        unsafe { rn_fast_event_c::lnfast_event_group_takeOwnership(raw as *mut rn_fast_event_c::lnfast_event_group_c) };
+        unsafe {
+            rn_fast_event_c::lnfast_event_group_takeOwnership(
+                raw as *mut rn_fast_event_c::lnfast_event_group_c,
+            )
+        };
     }
 
     pub unsafe fn set_events(raw: *mut c_void, bits: u32) {
-        unsafe { rn_fast_event_c::lnfast_event_group_set_events(raw as *mut rn_fast_event_c::lnfast_event_group_c, bits) };
+        unsafe {
+            rn_fast_event_c::lnfast_event_group_set_events(
+                raw as *mut rn_fast_event_c::lnfast_event_group_c,
+                bits,
+            )
+        };
     }
 
     pub unsafe fn wait_events(raw: *mut c_void, bits: u32, timeout_ms: i32) -> u32 {
-        unsafe { rn_fast_event_c::lnfast_event_group_wait_events(raw as *mut rn_fast_event_c::lnfast_event_group_c, bits, timeout_ms) }
+        unsafe {
+            rn_fast_event_c::lnfast_event_group_wait_events(
+                raw as *mut rn_fast_event_c::lnfast_event_group_c,
+                bits,
+                timeout_ms,
+            )
+        }
     }
 
     pub unsafe fn read_events(raw: *mut c_void, mask: u32) -> u32 {
-        unsafe { rn_fast_event_c::lnfast_event_group_read_events(raw as *mut rn_fast_event_c::lnfast_event_group_c, mask) }
+        unsafe {
+            rn_fast_event_c::lnfast_event_group_read_events(
+                raw as *mut rn_fast_event_c::lnfast_event_group_c,
+                mask,
+            )
+        }
     }
 }
 
-#[cfg(all(target_os = "none", not(any(feature = "esp32", feature = "external_std"))))]
+#[cfg(all(
+    target_os = "none",
+    not(any(feature = "esp32", feature = "external_std"))
+))]
 mod backend {
+    use crate::c_freertos as freertos;
     use core::cell::UnsafeCell;
     use core::ffi::c_void;
     use core::sync::atomic::{AtomicBool, Ordering};
-    use crate::c_freertos as freertos;
 
     const EVENT_INDEX: freertos::UBaseType_t = 1;
     const LN_FAST_EVENT_GROUP_SLOTS: usize = 4;
@@ -73,7 +100,9 @@ mod backend {
         pub fn in_isr() -> bool {
             let ipsr: u32;
             // SAFETY: Reading IPSR has no side effects.
-            unsafe { core::arch::asm!("mrs {}, ipsr", out(reg) ipsr, options(nomem, nostack, preserves_flags)) };
+            unsafe {
+                core::arch::asm!("mrs {}, ipsr", out(reg) ipsr, options(nomem, nostack, preserves_flags))
+            };
             ipsr != 0
         }
 
@@ -285,7 +314,10 @@ mod backend {
     pub unsafe fn wait_events(inst: *mut c_void, maskint: u32, timeout: i32) -> u32 {
         let evg = unsafe { &*(inst as *const FastEventGroup) };
         let task = unsafe { *evg.waiting_task.get() };
-        assert!(!task.is_null() && !arch::in_isr(), "EventGroup::wait_events invalid state");
+        assert!(
+            !task.is_null() && !arch::in_isr(),
+            "EventGroup::wait_events invalid state"
+        );
         let ticks: u32 = if timeout == -1 {
             0x7fff_ffff
         } else {
@@ -344,7 +376,9 @@ struct EventGroupInner {
 
 impl EventGroupInner {
     fn new() -> Self {
-        Self { raw: backend::create() }
+        Self {
+            raw: backend::create(),
+        }
     }
 
     fn raw(&self) -> *mut c_void {
@@ -507,4 +541,3 @@ impl Clone for EventGroup {
 // SAFETY: FreeRTOS event groups are usable from any task.
 unsafe impl Send for EventGroup {}
 unsafe impl Sync for EventGroup {}
-

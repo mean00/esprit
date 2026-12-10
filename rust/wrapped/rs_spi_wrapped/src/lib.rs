@@ -91,31 +91,39 @@ impl spi::Spi for SpiWrapped {
     // ---- blocking blocks: the C driver's block paths -------------------------
 
     fn write_slice(&mut self, data: &[u8]) -> rs_mcu_traits::Result<()> {
-        let ok = unsafe {
-            lnspi_block_write8(self.raw, data.len() as cty::c_uint, data.as_ptr())
-        };
-        if ok { Ok(()) } else { Err(rs_mcu_traits::Error::Io) }
+        let ok = unsafe { lnspi_block_write8(self.raw, data.len() as cty::c_uint, data.as_ptr()) };
+        if ok {
+            Ok(())
+        } else {
+            Err(rs_mcu_traits::Error::Io)
+        }
     }
 
     fn write_slice16(&mut self, data: &[u16]) -> rs_mcu_traits::Result<()> {
-        let ok = unsafe {
-            lnspi_block_write16(self.raw, data.len() as cty::c_uint, data.as_ptr())
-        };
-        if ok { Ok(()) } else { Err(rs_mcu_traits::Error::Io) }
+        let ok = unsafe { lnspi_block_write16(self.raw, data.len() as cty::c_uint, data.as_ptr()) };
+        if ok {
+            Ok(())
+        } else {
+            Err(rs_mcu_traits::Error::Io)
+        }
     }
 
     fn fill(&mut self, count: u32, byte: u8) -> rs_mcu_traits::Result<()> {
-        let ok = unsafe {
-            lnspi_block_write8_repeat(self.raw, count as cty::c_uint, byte)
-        };
-        if ok { Ok(()) } else { Err(rs_mcu_traits::Error::Io) }
+        let ok = unsafe { lnspi_block_write8_repeat(self.raw, count as cty::c_uint, byte) };
+        if ok {
+            Ok(())
+        } else {
+            Err(rs_mcu_traits::Error::Io)
+        }
     }
 
     fn fill16(&mut self, count: u32, word: u16) -> rs_mcu_traits::Result<()> {
-        let ok = unsafe {
-            lnspi_block_write16_repeat(self.raw, count as cty::c_uint, word)
-        };
-        if ok { Ok(()) } else { Err(rs_mcu_traits::Error::Io) }
+        let ok = unsafe { lnspi_block_write16_repeat(self.raw, count as cty::c_uint, word) };
+        if ok {
+            Ok(())
+        } else {
+            Err(rs_mcu_traits::Error::Io)
+        }
     }
 
     // ---- asynchronous: DMA, completion in the interrupt ----------------------
@@ -134,7 +142,11 @@ impl spi::Spi for SpiWrapped {
                 false,
             )
         };
-        if ok { Ok(()) } else { Err(rs_mcu_traits::Error::Io) }
+        if ok {
+            Ok(())
+        } else {
+            Err(rs_mcu_traits::Error::Io)
+        }
     }
 
     fn start_write16(&mut self, data: &[u16]) -> rs_mcu_traits::Result<()> {
@@ -151,7 +163,11 @@ impl spi::Spi for SpiWrapped {
                 false,
             )
         };
-        if ok { Ok(()) } else { Err(rs_mcu_traits::Error::Io) }
+        if ok {
+            Ok(())
+        } else {
+            Err(rs_mcu_traits::Error::Io)
+        }
     }
 
     fn wait_idle(&mut self) -> rs_mcu_traits::Result<()> {
@@ -177,4 +193,3 @@ unsafe extern "C" fn tx_complete_trampoline(_cookie: *mut core::ffi::c_void) {
         handler.on_tx_complete();
     }
 }
-

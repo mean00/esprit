@@ -3,8 +3,8 @@
 //! Replaces `esprit/cpp/mcus/riscv_ch32v3x/src/lnBoot_riscv_ch32.cpp` in
 //! `LN_ENABLE_RUST` builds.
 
-use core::arch::global_asm;
 use crate::irq::deadEnd;
+use core::arch::global_asm;
 
 global_asm!(
     r#"

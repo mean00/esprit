@@ -72,5 +72,3 @@ pub extern "C" fn main() -> ! {
         core::hint::spin_loop();
     }
 }
-
-

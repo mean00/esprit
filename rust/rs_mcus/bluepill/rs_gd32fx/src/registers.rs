@@ -7,22 +7,22 @@ use core::mem::offset_of;
 /// ARM Cortex-M System Control Block (subset used by CPUID, FPU, VTOR, AIRCR).
 #[repr(C)]
 pub struct ScbRegisters {
-    pub cpuid: u32,               // 0x00
-    pub icsr: u32,                // 0x04
-    pub vtor: u32,                // 0x08
-    pub aircr: u32,               // 0x0C
-    pub scr: u32,                 // 0x10
-    pub ccr: u32,                 // 0x14
-    pub shp: [u8; 12],            // 0x18..0x23 System handler priority
-    pub shcsr: u32,               // 0x24
-    pub cfsr: u32,                // 0x28
-    pub hfsr: u32,                // 0x2C
-    pub dfsr: u32,                // 0x30
-    pub mmfar: u32,               // 0x34
-    pub bfar: u32,                // 0x38
-    pub afsr: u32,                // 0x3C
-    _reserved_40_84: [u32; 18],   // 0x40..0x84
-    pub cpacr: u32,               // 0x88
+    pub cpuid: u32,             // 0x00
+    pub icsr: u32,              // 0x04
+    pub vtor: u32,              // 0x08
+    pub aircr: u32,             // 0x0C
+    pub scr: u32,               // 0x10
+    pub ccr: u32,               // 0x14
+    pub shp: [u8; 12],          // 0x18..0x23 System handler priority
+    pub shcsr: u32,             // 0x24
+    pub cfsr: u32,              // 0x28
+    pub hfsr: u32,              // 0x2C
+    pub dfsr: u32,              // 0x30
+    pub mmfar: u32,             // 0x34
+    pub bfar: u32,              // 0x38
+    pub afsr: u32,              // 0x3C
+    _reserved_40_84: [u32; 18], // 0x40..0x84
+    pub cpacr: u32,             // 0x88
 }
 
 const _: () = assert!(offset_of!(ScbRegisters, cpuid) == 0x00);
@@ -93,15 +93,15 @@ pub struct NvicPack {
 
 #[repr(C)]
 pub struct NvicRegisters {
-    pub iser: NvicPack,         // 0x000 Set enable
-    pub icer: NvicPack,         // 0x080 Clear enable
-    pub ispr: NvicPack,         // 0x100 Set pending
-    pub icpr: NvicPack,         // 0x180 Clear pending
-    pub iabr: NvicPack,         // 0x200 Active
-    _reserved1: [u32; 32],      // 0x280..0x2FC (56 - 24 = 32 words)
-    pub ip: [u8; 240],          // 0x300..0x3EF Priority
-    _reserved2: [u32; 644],     // 0x3F0..0xDFC
-    pub stir: u32,              // 0xE00 Software trigger
+    pub iser: NvicPack,     // 0x000 Set enable
+    pub icer: NvicPack,     // 0x080 Clear enable
+    pub ispr: NvicPack,     // 0x100 Set pending
+    pub icpr: NvicPack,     // 0x180 Clear pending
+    pub iabr: NvicPack,     // 0x200 Active
+    _reserved1: [u32; 32],  // 0x280..0x2FC (56 - 24 = 32 words)
+    pub ip: [u8; 240],      // 0x300..0x3EF Priority
+    _reserved2: [u32; 644], // 0x3F0..0xDFC
+    pub stir: u32,          // 0xE00 Software trigger
 }
 
 const _: () = assert!(offset_of!(NvicRegisters, icer) == 0x080);

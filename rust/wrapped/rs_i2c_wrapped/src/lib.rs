@@ -55,7 +55,11 @@ impl i2c::I2c for I2cWrapped {
     }
 
     /// START, the operations in order, STOP — the shape the C driver implements.
-    fn transfer(&mut self, target: u8, operations: &mut [i2c::Operation<'_>]) -> rs_mcu_traits::Result<()> {
+    fn transfer(
+        &mut self,
+        target: u8,
+        operations: &mut [i2c::Operation<'_>],
+    ) -> rs_mcu_traits::Result<()> {
         let started = unsafe { lni2c_begin(self.raw, target as cty::c_uint) };
         if !started {
             return Err(rs_mcu_traits::Error::Io);
@@ -116,5 +120,3 @@ impl i2c::I2c for I2cWrapped {
         Ok(())
     }
 }
-
-

@@ -60,4 +60,3 @@ impl rs_mcu_traits::timer::DelayTimer for DelayTimer {
 
     fn disable_interrupt(&mut self) {}
 }
-

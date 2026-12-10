@@ -31,8 +31,7 @@ const BUFFER_LEN: usize = 16;
 
 // Example compare value buffer to modulate PWM pulse width
 static COMPARE_BUFFER: [u8; BUFFER_LEN] = [
-    30, 60, 30, 60, 30, 60, 30, 60,
-    30, 60, 30, 60, 30, 60, 30, 60,
+    30, 60, 30, 60, 30, 60, 30, 60, 30, 60, 30, 60, 30, 60, 30, 60,
 ];
 
 #[unsafe(no_mangle)]

@@ -113,7 +113,7 @@ pub const SSPSR_BSY: u32 = 1 << 4; // PrimeCell SSP Busy Flag
 
 // SSPICR Bitfields
 pub const SSPICR_RORIC: u32 = 1 << 0; // Clear Receive Overrun interrupt
-pub const SSPICR_RTIC: u32 = 1 << 1;  // Clear Receive Timeout interrupt
+pub const SSPICR_RTIC: u32 = 1 << 1; // Clear Receive Timeout interrupt
 
 // SSPDMACR Bitfields
 pub const SSPDMACR_RXDMAE: u32 = 1 << 0; // Receive DMA Enable

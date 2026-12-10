@@ -15,13 +15,14 @@ use crate::registers::{
     LN_RCU_CFG0_SYSCLOCK_PLL, LN_RCU_CTL_HXTALEN, LN_RCU_CTL_HXTASTB, LN_RCU_CTL_PLLEN,
     LN_RCU_CTL_PLLSTB, LN_RCU_RSTCLK_RSTFC, RcuRegisters,
 };
-use crate::{parse_u32, Peripheral};
+use crate::{Peripheral, parse_u32};
 
 const LN_VENDOR_GD: u32 = 2;
 const CLOCK_TARGET_PREDIV: u32 = 1;
 
 const CLOCK_XTAL_VALUE_MHZ: u32 = parse_u32(option_env!("LN_XTAL_VALUE"), 8);
-const CLOCK_TARGET_SYSCLOCK_MHZ: u32 = parse_u32(option_env!("LN_MCU_SPEED"), 96_000_000) / 1_000_000;
+const CLOCK_TARGET_SYSCLOCK_MHZ: u32 =
+    parse_u32(option_env!("LN_MCU_SPEED"), 96_000_000) / 1_000_000;
 
 static MULTIPLIERS: [u8; 25] = [
     0, 0, 0, 1, // 0 1 2 3
@@ -181,7 +182,12 @@ pub extern "C" fn ln_init_system_clock() {
     };
 
     let multiplier = CLOCK_TARGET_SYSCLOCK_MHZ / input_clock_mhz;
-    set_pll(input_clock_mhz, multiplier, CLOCK_TARGET_PREDIV, use_external);
+    set_pll(
+        input_clock_mhz,
+        multiplier,
+        CLOCK_TARGET_PREDIV,
+        use_external,
+    );
 
     // SAFETY: `RcuRegisters::ptr()` points to the memory-mapped RCU block;
     // sets AHB = SYSCLK, APB2 = AHB, APB1 = AHB/2.
@@ -215,7 +221,8 @@ pub extern "C" fn ln_init_system_clock() {
     // Switch system clock to PLL.
     // SAFETY: `RcuRegisters::ptr()` points to the memory-mapped RCU block.
     unsafe {
-        modify_reg!(cfg0, |v| (v & !LN_RCU_CFG0_SYSCLOCK_MASK) | LN_RCU_CFG0_SYSCLOCK_PLL);
+        modify_reg!(cfg0, |v| (v & !LN_RCU_CFG0_SYSCLOCK_MASK)
+            | LN_RCU_CFG0_SYSCLOCK_PLL);
     }
 
     let dbg = rs_bluepill::DBG_BASE as *mut DbgRegisters;

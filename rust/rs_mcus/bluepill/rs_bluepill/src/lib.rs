@@ -24,4 +24,3 @@ mod peripherals_chip;
 
 pub use peripherals_chip::*;
 pub use peripherals_common::*;
-

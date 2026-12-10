@@ -54,6 +54,3 @@ pub extern "C" fn main() -> ! {
         let _high = GpioTrait::read(&led);
     }
 }
-
-
-

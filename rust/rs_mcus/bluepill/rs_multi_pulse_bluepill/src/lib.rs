@@ -1,11 +1,10 @@
 #![allow(unused_variables, unused_imports, unused_parens)]
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
-
 #![no_std]
 
 use rs_gpio_bluepill::Pin;
-use rs_mcu_traits::pwm;
 use rs_mcu_traits::Result;
+use rs_mcu_traits::pwm;
 
 /// Idiomatic struct representing a multi-pulse pulse generator on a GPIO pin.
 pub struct MultiPulse {

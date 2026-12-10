@@ -28,22 +28,22 @@ pub(crate) use rs_gd32fx as mcu;
 #[path = "../bluepill_sys_init.rs"]
 mod bluepill_sys_init;
 
-/// The SPI driver of the current target (`rs_spi_bluepill::Spi`).
-pub use rs_spi_bluepill::Spi as SpiDriver;
 /// The single-shot ADC driver of the current target (`rs_adc_bluepill::SimpleAdc`).
 pub use rs_adc_bluepill::SimpleAdc as AdcDriver;
 /// The scan (DMA / multi-sample) ADC driver of the current target (`rs_adc_bluepill::TimingAdc`).
 pub use rs_adc_bluepill::TimingAdc as ScanAdcDriver;
 /// The external-interrupt driver of the current target (`rs_exti_bluepill::Exti`).
 pub use rs_exti_bluepill::Exti as ExtiDriver;
-/// The UART driver of the current target (`rs_uart_bluepill::Uart`).
-pub use rs_uart_bluepill::Uart as UartDriver;
 /// The I²C driver of the current target (`rs_i2c_bluepill::I2c`).
 pub use rs_i2c_bluepill::I2c as I2cDriver;
-/// The timer channel driver of the current target (`rs_timer_bluepill::Timer`).
-pub use rs_timer_bluepill::Timer as TimerDriver;
+/// The SPI driver of the current target (`rs_spi_bluepill::Spi`).
+pub use rs_spi_bluepill::Spi as SpiDriver;
 /// The one-shot delay driver of the current target (`rs_timer_bluepill::DelayTimer`).
 pub use rs_timer_bluepill::DelayTimer as DelayTimerDriver;
+/// The timer channel driver of the current target (`rs_timer_bluepill::Timer`).
+pub use rs_timer_bluepill::Timer as TimerDriver;
+/// The UART driver of the current target (`rs_uart_bluepill::Uart`).
+pub use rs_uart_bluepill::Uart as UartDriver;
 
 /// The flash controller (`rs_fmc_bluepill`): kept in the link for C++ callers
 /// (`lnCpuID_arm_gd32fx.cpp` -> `FMC_hasFastUnlock()`, `lnRunTime_riscv_ch32v3x.cpp` -> `lnInitFlash_ch32v3x()`).

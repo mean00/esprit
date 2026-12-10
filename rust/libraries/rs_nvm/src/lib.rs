@@ -182,7 +182,11 @@ impl<B: FlashBackend> NvmCore<B> {
 
         let mut padded = [0xFFu8; LN_NVM_MAX_PAYLOAD];
         padded[..data.len()].copy_from_slice(data);
-        if !self.write_sector(sector, offset + LN_NVM_ENTRY_SIZE, &padded[..roundup as usize]) {
+        if !self.write_sector(
+            sector,
+            offset + LN_NVM_ENTRY_SIZE,
+            &padded[..roundup as usize],
+        ) {
             return None;
         }
 
@@ -281,7 +285,9 @@ impl<B: FlashBackend> NvmCore<B> {
 
             if entry.state != 0 && entry.state != LN_NVM_ALLONES {
                 needs_gc = true;
-            } else if entry.state == LN_NVM_ALLONES && entry.id == INTERNAL_SEQ_ID && entry.size == 4
+            } else if entry.state == LN_NVM_ALLONES
+                && entry.id == INTERNAL_SEQ_ID
+                && entry.size == 4
             {
                 let mut sb = [0u8; 4];
                 if self.read_sector(sector, offset + LN_NVM_ENTRY_SIZE, &mut sb) {
@@ -573,11 +579,7 @@ impl<B: FlashBackend> NvmCore<B> {
     }
 
     pub fn write(&mut self, id: u16, data: &[u8]) -> bool {
-        if id == 0
-            || id >= INTERNAL_SEQ_ID
-            || data.is_empty()
-            || data.len() > LN_NVM_MAX_PAYLOAD
-        {
+        if id == 0 || id >= INTERNAL_SEQ_ID || data.is_empty() || data.len() > LN_NVM_MAX_PAYLOAD {
             return false;
         }
         if self.current_sector.is_none() && !self.init() {
@@ -633,13 +635,21 @@ mod tests {
     enum FaultRule {
         None,
         /// Fail every flash write/erase once `ops_executed >= max_ops` (sudden power cut).
-        PowerCutAfter { max_ops: usize },
+        PowerCutAfter {
+            max_ops: usize,
+        },
         /// At exact operation `target_op`, tear the 16-bit halfword write by OR-ing `or_mask`
         /// (keeping bits at `1` as if brownout aborted programming mid-halfword) and cut power!
-        TearHalfwordAt { target_op: usize, or_mask: u16 },
+        TearHalfwordAt {
+            target_op: usize,
+            or_mask: u16,
+        },
         /// At exact operation `target_op` (when it is an `erase_sector`), only erase the first
         /// `erased_bytes` of the sector and leave the rest un-erased, then cut power!
-        PartialEraseAt { target_op: usize, erased_bytes: usize },
+        PartialEraseAt {
+            target_op: usize,
+            erased_bytes: usize,
+        },
     }
 
     /// Cycle-accurate NOR flash simulator enforcing hardware physics:
@@ -921,7 +931,10 @@ mod tests {
             }
         }
 
-        assert!(nvm.seq > 4, "must have rotated across multiple GC generations");
+        assert!(
+            nvm.seq > 4,
+            "must have rotated across multiple GC generations"
+        );
         assert_eq!(nvm.backend().count_active_sectors(), 1);
 
         // Reboot and verify all 4 keys
@@ -993,9 +1006,8 @@ mod tests {
         let mut saw_new = false;
 
         for cut in 0..=total_ops {
-            let mut interrupted = NvmCore::new(snapshot.with_fault(FaultRule::PowerCutAfter {
-                max_ops: cut,
-            }));
+            let mut interrupted =
+                NvmCore::new(snapshot.with_fault(FaultRule::PowerCutAfter { max_ops: cut }));
             assert!(interrupted.init());
             interrupted.backend_mut().ops_executed = 0;
             let _ = interrupted.write(5, &new_ac);
@@ -1016,7 +1028,10 @@ mod tests {
             let mut ac = [0u8; 26];
             assert!(recovered.read(5, &mut ac), "lost key 5 at cut={cut}");
             if ac == old_ac {
-                assert!(!saw_new, "monotonicity violated: reverted to old after new at cut={cut}");
+                assert!(
+                    !saw_new,
+                    "monotonicity violated: reverted to old after new at cut={cut}"
+                );
                 saw_old = true;
             } else {
                 assert_eq!(ac, new_ac, "corrupted payload at cut={cut}");
@@ -1025,7 +1040,10 @@ mod tests {
 
             // Must remain writable after recovery!
             let follow_up = [0xCCu8; 26];
-            assert!(recovered.write(5, &follow_up), "post-recovery write failed at cut={cut}");
+            assert!(
+                recovered.write(5, &follow_up),
+                "post-recovery write failed at cut={cut}"
+            );
             assert!(recovered.read(5, &mut ac));
             assert_eq!(ac, follow_up);
         }
@@ -1063,10 +1081,8 @@ mod tests {
         ];
 
         for &(target_op, or_mask, expected) in cases {
-            let mut dut = NvmCore::new(snap.with_fault(FaultRule::TearHalfwordAt {
-                target_op,
-                or_mask,
-            }));
+            let mut dut =
+                NvmCore::new(snap.with_fault(FaultRule::TearHalfwordAt { target_op, or_mask }));
             assert!(dut.init());
             dut.backend_mut().ops_executed = 0;
             let _ = dut.write(6, &new_val);
@@ -1074,8 +1090,14 @@ mod tests {
             let mut rec = reboot(dut.backend().clone());
             let mut got6 = [0u8; 16];
             let mut got5 = [0u8; 16];
-            assert!(rec.read(6, &mut got6), "failed read(6) for op={target_op}, mask={or_mask:#x}");
-            assert_eq!(&got6, expected, "mismatch for op={target_op}, mask={or_mask:#x}");
+            assert!(
+                rec.read(6, &mut got6),
+                "failed read(6) for op={target_op}, mask={or_mask:#x}"
+            );
+            assert_eq!(
+                &got6, expected,
+                "mismatch for op={target_op}, mask={or_mask:#x}"
+            );
             assert!(rec.read(5, &mut got5));
             assert_eq!(got5, other_val);
 
@@ -1109,7 +1131,11 @@ mod tests {
         let pre_gc_sector = probe.current_sector.unwrap();
         probe.backend_mut().ops_executed = 0;
         assert!(probe.write(5, &trigger_v5));
-        assert_ne!(probe.current_sector.unwrap(), pre_gc_sector, "must have triggered GC");
+        assert_ne!(
+            probe.current_sector.unwrap(),
+            pre_gc_sector,
+            "must have triggered GC"
+        );
         let total_ops = probe.backend().ops_executed;
 
         // 1. Cut power at EVERY single step across the entire GC + write
@@ -1120,7 +1146,11 @@ mod tests {
             let _ = dut.write(5, &trigger_v5);
 
             let mut rec = reboot(dut.backend().clone());
-            assert_eq!(rec.backend().count_active_sectors(), 1, "dual active left at cut={cut}");
+            assert_eq!(
+                rec.backend().count_active_sectors(),
+                1,
+                "dual active left at cut={cut}"
+            );
 
             let mut g6 = [0u8; 40];
             let mut g7 = [0u8; 40];
@@ -1232,9 +1262,15 @@ mod tests {
             assert_eq!(final_nvm.backend().count_active_sectors(), 1);
             let mut got_a = [0u8; 26];
             let mut got_b = [0u8; 26];
-            assert!(final_nvm.read(5, &mut got_a), "lost key 5 after double fault at cut={cut}");
+            assert!(
+                final_nvm.read(5, &mut got_a),
+                "lost key 5 after double fault at cut={cut}"
+            );
             assert_eq!(got_a, val_a);
-            assert!(final_nvm.read(6, &mut got_b), "lost key 6 after double fault at cut={cut}");
+            assert!(
+                final_nvm.read(6, &mut got_b),
+                "lost key 6 after double fault at cut={cut}"
+            );
             assert_eq!(got_b, val_b);
         }
     }

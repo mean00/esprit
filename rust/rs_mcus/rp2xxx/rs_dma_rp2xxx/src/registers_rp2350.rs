@@ -68,33 +68,33 @@ pub const DREQ_PERMANENT: u32 = 0x3F;
 #[repr(C)]
 pub struct DmaRegisters {
     pub channels: [DmaChannelRegisters; DMA_MAX_CHANNELS], // 0x000 -> 0x400
-    pub intr: u32,               // 0x400 Interrupt Status (raw)
-    pub inte0: u32,              // 0x404 Interrupt Enables for IRQ 0
-    pub intf0: u32,              // 0x408 Force Interrupts for IRQ 0
-    pub ints0: u32,              // 0x40C Interrupt Status for IRQ 0
-    _reserved_410: u32,          // 0x410
-    pub inte1: u32,              // 0x414 Interrupt Enables for IRQ 1
-    pub intf1: u32,              // 0x418 Force Interrupts for IRQ 1
-    pub ints1: u32,              // 0x41C Interrupt Status for IRQ 1
-    _reserved_420: u32,          // 0x420
-    pub inte2: u32,              // 0x424 Interrupt Enables for IRQ 2
-    pub intf2: u32,              // 0x428 Force Interrupts for IRQ 2
-    pub ints2: u32,              // 0x42C Interrupt Status for IRQ 2
-    _reserved_430: u32,          // 0x430
-    pub inte3: u32,              // 0x434 Interrupt Enables for IRQ 3
-    pub intf3: u32,              // 0x438 Force Interrupts for IRQ 3
-    pub ints3: u32,              // 0x43C Interrupt Status for IRQ 3
-    _reserved_440: u32,          // 0x440
-    pub timer0: u32,             // 0x444 Pacing Timer 0
-    pub timer1: u32,             // 0x448 Pacing Timer 1
-    pub timer2: u32,             // 0x44C Pacing Timer 2
-    pub timer3: u32,             // 0x450 Pacing Timer 3
-    pub multi_chan_trigger: u32, // 0x454 Multi-channel trigger
-    pub sniff_ctrl: u32,         // 0x458 Sniffer Control
-    _reserved_45c: u32,          // 0x45C
-    pub sniff_data: u32,         // 0x460 Sniffer Data accumulator
-    pub fifo_levels: u32,        // 0x464 FIFO Levels
-    pub chan_abort: u32,         // 0x468 Channel Abort
+    pub intr: u32,                                         // 0x400 Interrupt Status (raw)
+    pub inte0: u32,                                        // 0x404 Interrupt Enables for IRQ 0
+    pub intf0: u32,                                        // 0x408 Force Interrupts for IRQ 0
+    pub ints0: u32,                                        // 0x40C Interrupt Status for IRQ 0
+    _reserved_410: u32,                                    // 0x410
+    pub inte1: u32,                                        // 0x414 Interrupt Enables for IRQ 1
+    pub intf1: u32,                                        // 0x418 Force Interrupts for IRQ 1
+    pub ints1: u32,                                        // 0x41C Interrupt Status for IRQ 1
+    _reserved_420: u32,                                    // 0x420
+    pub inte2: u32,                                        // 0x424 Interrupt Enables for IRQ 2
+    pub intf2: u32,                                        // 0x428 Force Interrupts for IRQ 2
+    pub ints2: u32,                                        // 0x42C Interrupt Status for IRQ 2
+    _reserved_430: u32,                                    // 0x430
+    pub inte3: u32,                                        // 0x434 Interrupt Enables for IRQ 3
+    pub intf3: u32,                                        // 0x438 Force Interrupts for IRQ 3
+    pub ints3: u32,                                        // 0x43C Interrupt Status for IRQ 3
+    _reserved_440: u32,                                    // 0x440
+    pub timer0: u32,                                       // 0x444 Pacing Timer 0
+    pub timer1: u32,                                       // 0x448 Pacing Timer 1
+    pub timer2: u32,                                       // 0x44C Pacing Timer 2
+    pub timer3: u32,                                       // 0x450 Pacing Timer 3
+    pub multi_chan_trigger: u32,                           // 0x454 Multi-channel trigger
+    pub sniff_ctrl: u32,                                   // 0x458 Sniffer Control
+    _reserved_45c: u32,                                    // 0x45C
+    pub sniff_data: u32,                                   // 0x460 Sniffer Data accumulator
+    pub fifo_levels: u32,                                  // 0x464 FIFO Levels
+    pub chan_abort: u32,                                   // 0x468 Channel Abort
 }
 
 const _: () = assert!(

@@ -34,7 +34,10 @@ pub extern "C" fn unhandledException() -> ! {
 /// go on; report the task name over the crash UART first (and keep it in `OVERFLOW_TASK`),
 /// then park exactly like every other fatal path.
 #[unsafe(no_mangle)]
-pub extern "C" fn vApplicationStackOverflowHook(_x_task: *mut c_void, pc_task_name: *mut c_char) -> ! {
+pub extern "C" fn vApplicationStackOverflowHook(
+    _x_task: *mut c_void,
+    pc_task_name: *mut c_char,
+) -> ! {
     unsafe {
         Logger_crash(c"**** STACK OVERFLOW: ".as_ptr());
         if pc_task_name.is_null() {

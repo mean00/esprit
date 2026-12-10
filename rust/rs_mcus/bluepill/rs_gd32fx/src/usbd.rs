@@ -520,7 +520,11 @@ fn dcd_transmit_packet(ep_ix: usize) {
     }
     let old_addr = unsafe { read_volatile(&raw const (*btable(ep_ix)).tx_adr) } as usize;
     if len > 0 && !xfer.buffer.is_null() {
-        copy_to_sram(old_addr, unsafe { xfer.buffer.add(xfer.queued_len as usize) }, len as usize);
+        copy_to_sram(
+            old_addr,
+            unsafe { xfer.buffer.add(xfer.queued_len as usize) },
+            len as usize,
+        );
     }
     xfer.queued_len = xfer.queued_len.wrapping_add(len);
     unsafe { write_volatile(&raw mut (*btable(ep_ix)).tx_size, len as u32) };
@@ -542,7 +546,13 @@ fn dcd_ep_ctr_tx_handler(ep: usize) {
     if xfer.total_len != xfer.queued_len {
         dcd_transmit_packet(ep);
     } else {
-        dcd_event_xfer_complete(0, 0x80 + ep as u8, xfer.total_len as u32, XFER_RESULT_SUCCESS, true);
+        dcd_event_xfer_complete(
+            0,
+            0x80 + ep as u8,
+            xfer.total_len as u32,
+            XFER_RESULT_SUCCESS,
+            true,
+        );
     }
 }
 
@@ -575,7 +585,13 @@ fn dcd_ep_ctr_rx_handler(ep: usize) {
             xfer.queued_len = xfer.queued_len.wrapping_add(count as u16);
         }
         if (count as u16) < xfer.max_packet_size || xfer.queued_len == xfer.total_len {
-            dcd_event_xfer_complete(0, ep as u8, xfer.queued_len as u32, XFER_RESULT_SUCCESS, true);
+            dcd_event_xfer_complete(
+                0,
+                ep as u8,
+                xfer.queued_len as u32,
+                XFER_RESULT_SUCCESS,
+                true,
+            );
         } else {
             let remaining = (xfer.total_len - xfer.queued_len) as u32;
             let sz = remaining.min(xfer.max_packet_size as u32);
@@ -633,7 +649,10 @@ fn usb_irq() {
 
         if (flags & USBD_INTF_WKUPIF) != 0 {
             let c = read_volatile(&raw const (*usbd()).ctl);
-            write_volatile(&raw mut (*usbd()).ctl, c & !(USBD_CTL_LOWM | USBD_CTL_SETSPS));
+            write_volatile(
+                &raw mut (*usbd()).ctl,
+                c & !(USBD_CTL_LOWM | USBD_CTL_SETSPS),
+            );
             let cur = read_volatile(&raw const (*usbd()).intf);
             write_volatile(&raw mut (*usbd()).intf, cur & !USBD_INTF_WKUPIF);
             flags &= !USBD_INTF_WKUPIF;
@@ -719,7 +738,10 @@ pub extern "C" fn dcd_init(_rhport: u8, _rh_init: *const c_void) -> bool {
     // SAFETY: `USBD0_BASE` registers are valid.
     unsafe {
         let ctl = read_volatile(&raw const (*usbd()).ctl);
-        write_volatile(&raw mut (*usbd()).ctl, ctl & !(USBD_CTL_CLOSE | USBD_CTL_SETRST));
+        write_volatile(
+            &raw mut (*usbd()).ctl,
+            ctl & !(USBD_CTL_CLOSE | USBD_CTL_SETRST),
+        );
         let intf = read_volatile(&raw const (*usbd()).intf);
         write_volatile(&raw mut (*usbd()).intf, intf & USBD_INTF_RSTIF);
         write_volatile(&raw mut (*usbd()).baddr, 0);
@@ -736,7 +758,11 @@ pub extern "C" fn dcd_init(_rhport: u8, _rh_init: *const c_void) -> bool {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dcd_int_enable(_rhport: u8) {
-    for irq in [LN_IRQ_USB_HP_CAN_TX, LN_IRQ_USB_LP_CAN_RX0, LN_IRQ_USBWAKEUP] {
+    for irq in [
+        LN_IRQ_USB_HP_CAN_TX,
+        LN_IRQ_USB_LP_CAN_RX0,
+        LN_IRQ_USBWAKEUP,
+    ] {
         // SAFETY: Valid USB IRQ indices in `LN_VECTOR_TABLE`.
         unsafe { crate::irq::ln_enable_interrupt(&raw const irq) };
     }
@@ -744,7 +770,11 @@ pub extern "C" fn dcd_int_enable(_rhport: u8) {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dcd_int_disable(_rhport: u8) {
-    for irq in [LN_IRQ_USB_HP_CAN_TX, LN_IRQ_USB_LP_CAN_RX0, LN_IRQ_USBWAKEUP] {
+    for irq in [
+        LN_IRQ_USB_HP_CAN_TX,
+        LN_IRQ_USB_LP_CAN_RX0,
+        LN_IRQ_USBWAKEUP,
+    ] {
         // SAFETY: Valid USB IRQ indices in `LN_VECTOR_TABLE`.
         unsafe { crate::irq::ln_disable_interrupt(&raw const irq) };
     }
@@ -773,11 +803,18 @@ pub extern "C" fn dcd_edpt0_status_complete(_rhport: u8, request: *const TusbCon
     }
     // SAFETY: Caller passes a valid `tusb_control_request_t`.
     let (bm_req_type, b_req, w_val) = unsafe {
-        ((*request).bm_request_type, (*request).b_request, (*request).w_value)
+        (
+            (*request).bm_request_type,
+            (*request).b_request,
+            (*request).w_value,
+        )
     };
     let recipient = bm_req_type & 0x1f;
     let req_type = (bm_req_type >> 5) & 0x03;
-    if recipient == TUSB_REQ_RCPT_DEVICE && req_type == TUSB_REQ_TYPE_STANDARD && b_req == TUSB_REQ_SET_ADDRESS {
+    if recipient == TUSB_REQ_RCPT_DEVICE
+        && req_type == TUSB_REQ_TYPE_STANDARD
+        && b_req == TUSB_REQ_SET_ADDRESS
+    {
         set_address(w_val as i32);
     }
 }
@@ -853,7 +890,12 @@ pub extern "C" fn dcd_edpt_close(_rhport: u8, ep_addr: u8) {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dcd_edpt_xfer(_rhport: u8, ep_addr: u8, buffer: *mut u8, total_bytes: u16) -> bool {
+pub extern "C" fn dcd_edpt_xfer(
+    _rhport: u8,
+    ep_addr: u8,
+    buffer: *mut u8,
+    total_bytes: u16,
+) -> bool {
     let epnum = (ep_addr & 0x0f) as usize;
     let dir = u8::from((ep_addr & 0x80) != 0);
     let st = unsafe { state_mut() };

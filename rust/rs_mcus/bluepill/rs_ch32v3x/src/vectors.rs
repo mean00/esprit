@@ -94,9 +94,9 @@ use crate::irq::{
     DMA0_Channel2_IRQHandler, DMA0_Channel3_IRQHandler, DMA0_Channel4_IRQHandler,
     DMA0_Channel5_IRQHandler, DMA0_Channel6_IRQHandler, DMA1_Channel0_IRQHandler,
     DMA1_Channel1_IRQHandler, DMA1_Channel2_IRQHandler, DMA1_Channel3_IRQHandler,
-    DMA1_Channel4_IRQHandler, DMA1_Channel5_IRQHandler, DMA1_Channel6_IRQHandler,
-    ETH_IRQHandler, ETH_WKUP_IRQHandler, I2C0_ERR_IRQHandler, I2C0_EV_IRQHandler,
-    I2C1_ERR_IRQHandler, I2C1_EV_IRQHandler,
+    DMA1_Channel4_IRQHandler, DMA1_Channel5_IRQHandler, DMA1_Channel6_IRQHandler, ETH_IRQHandler,
+    ETH_WKUP_IRQHandler, I2C0_ERR_IRQHandler, I2C0_EV_IRQHandler, I2C1_ERR_IRQHandler,
+    I2C1_EV_IRQHandler,
 };
 
 relay_func!(unsupported_relay, unsupported);
@@ -131,108 +131,108 @@ relay_func!(DMA1_Channel6_IRQHandler_relay, DMA1_Channel6_IRQHandler);
 #[unsafe(link_section = ".vector_table")]
 #[unsafe(no_mangle)]
 pub static VEC_TABLE: AlignedVecTable = AlignedVecTable([
-    unsupported_relay,               // 0: RESET
-    unsupported_1,                   // 1
-    unsupported_2,                   // 2: NMI
-    HardFault_relay,                 // 3: HardFault
-    unsupported_4,                   // 4
-    unsupported_5,                   // 5: Ecall_M
-    unsupported_6,                   // 6
-    unsupported_7,                   // 7
-    unsupported_8,                   // 8: Ecall_U
-    Break_Point_Handler_relay,       // 9: Break_Point_Handler
-    unsupported_relay,               // 10
-    unsupported_relay,               // 11
-    SysTick_Handler_relay,           // 12: SysTick_Handler
-    unsupported_relay,               // 13
-    SW_Handler,                      // 14: SW_Handler (raw)
-    unsupported_relay,               // 15
-    unsupported_relay,               // 16: WWDG
-    unsupported_relay,               // 17: PVD
-    unsupported_relay,               // 18: TAMPER
-    unsupported_relay,               // 19: RTC
-    unsupported_relay,               // 20: FLASH
-    unsupported_relay,               // 21: RCC
-    unsupported_relay,               // 22: EXTI0
-    unsupported_relay,               // 23: EXTI1
-    unsupported_relay,               // 24: EXTI2
-    unsupported_relay,               // 25: EXTI3
-    unsupported_relay,               // 26: EXTI4
-    DMA0_Channel0_IRQHandler_relay,  // 27
-    DMA0_Channel1_IRQHandler_relay,  // 28
-    DMA0_Channel2_IRQHandler_relay,  // 29
-    DMA0_Channel3_IRQHandler_relay,  // 30
-    DMA0_Channel4_IRQHandler_relay,  // 31
-    DMA0_Channel5_IRQHandler_relay,  // 32
-    DMA0_Channel6_IRQHandler_relay,  // 33
-    unsupported_relay,               // 34: ADC1_2
-    unsupported_relay,               // 35: USB_TX
-    unsupported_relay,               // 36: USB_RX
-    unsupported_relay,               // 37: CAN1_RX1
-    unsupported_relay,               // 38: CAN1_SCE
-    unsupported_relay,               // 39: EXTI9_5
-    unsupported_relay,               // 40: TIM1_BRK
-    unsupported_relay,               // 41: TIM1_UP
-    unsupported_relay,               // 42: TIM1_TRG_COM
-    unsupported_relay,               // 43: TIM1_CC
-    unsupported_relay,               // 44: TIM2
-    unsupported_relay,               // 45: TIM3
-    unsupported_relay,               // 46: TIM4
-    I2C0_EV_IRQHandler_relay,        // 47
-    I2C0_ERR_IRQHandler_relay,       // 48
-    I2C1_EV_IRQHandler_relay,        // 49
-    I2C1_ERR_IRQHandler_relay,       // 50
-    unsupported_relay,               // 51: SPI1
-    unsupported_relay,               // 52: SPI2
-    USART0_IRQHandler_relay,         // 53
-    USART1_IRQHandler_relay,         // 54
-    USART2_IRQHandler_relay,         // 55
-    unsupported_relay,               // 56: EXTI15_10
-    unsupported_relay,               // 57: RTCAlarm
-    unsupported_relay,               // 58: USBWakeUp
-    unsupported_relay,               // 59: TIM8_BRK
-    unsupported_relay,               // 60: TIM8_UP
-    unsupported_relay,               // 61: TIM8_TRG_COM
-    unsupported_relay,               // 62: TIM8_CC
-    unsupported_relay,               // 63: RNG
-    unsupported_relay,               // 64: FSMC
-    unsupported_relay,               // 65: SDIO
-    unsupported_relay,               // 66: TIM5
-    unsupported_relay,               // 67: SPI3
-    unsupported_relay,               // 68: UART4
-    unsupported_relay,               // 69: UART5
-    unsupported_relay,               // 70: TIM6
-    unsupported_relay,               // 71: TIM7
-    DMA1_Channel0_IRQHandler_relay,  // 72
-    DMA1_Channel1_IRQHandler_relay,  // 73
-    DMA1_Channel2_IRQHandler_relay,  // 74
-    DMA1_Channel3_IRQHandler_relay,  // 75
-    DMA1_Channel4_IRQHandler_relay,  // 76
-    ETH_IRQHandler_relay,            // 77
-    ETH_WKUP_IRQHandler_relay,       // 78
-    unsupported_relay,               // 79: CAN2_TX
-    unsupported_relay,               // 80: CAN2_RX0
-    unsupported_relay,               // 81: CAN2_RX1
-    unsupported_relay,               // 82: CAN2_SCE
-    OTG_FS_IRQHandler_relay,         // 83
-    unsupported_relay,               // 84: USBHSWakeup
-    USBHS_IRQHandler_relay,          // 85
-    unsupported_relay,               // 86: DVP
-    unsupported_relay,               // 87: UART6
-    unsupported_relay,               // 88: UART7
-    unsupported_relay,               // 89: UART8
-    unsupported_relay,               // 90: TIM9_BRK
-    unsupported_relay,               // 91: TIM9_UP
-    unsupported_relay,               // 92: TIM9_TRG_COM
-    unsupported_relay,               // 93: TIM9_CC
-    unsupported_relay,               // 94: TIM10_BRK
-    unsupported_relay,               // 95: TIM10_UP
-    unsupported_relay,               // 96: TIM10_TRG_COM
-    unsupported_relay,               // 97: TIM10_CC
-    DMA1_Channel5_IRQHandler_relay,  // 98
-    DMA1_Channel6_IRQHandler_relay,  // 99
-    unsupported_relay,               // 100
-    unsupported_relay,               // 101
-    unsupported_relay,               // 102
-    unsupported_relay,               // 103
+    unsupported_relay,              // 0: RESET
+    unsupported_1,                  // 1
+    unsupported_2,                  // 2: NMI
+    HardFault_relay,                // 3: HardFault
+    unsupported_4,                  // 4
+    unsupported_5,                  // 5: Ecall_M
+    unsupported_6,                  // 6
+    unsupported_7,                  // 7
+    unsupported_8,                  // 8: Ecall_U
+    Break_Point_Handler_relay,      // 9: Break_Point_Handler
+    unsupported_relay,              // 10
+    unsupported_relay,              // 11
+    SysTick_Handler_relay,          // 12: SysTick_Handler
+    unsupported_relay,              // 13
+    SW_Handler,                     // 14: SW_Handler (raw)
+    unsupported_relay,              // 15
+    unsupported_relay,              // 16: WWDG
+    unsupported_relay,              // 17: PVD
+    unsupported_relay,              // 18: TAMPER
+    unsupported_relay,              // 19: RTC
+    unsupported_relay,              // 20: FLASH
+    unsupported_relay,              // 21: RCC
+    unsupported_relay,              // 22: EXTI0
+    unsupported_relay,              // 23: EXTI1
+    unsupported_relay,              // 24: EXTI2
+    unsupported_relay,              // 25: EXTI3
+    unsupported_relay,              // 26: EXTI4
+    DMA0_Channel0_IRQHandler_relay, // 27
+    DMA0_Channel1_IRQHandler_relay, // 28
+    DMA0_Channel2_IRQHandler_relay, // 29
+    DMA0_Channel3_IRQHandler_relay, // 30
+    DMA0_Channel4_IRQHandler_relay, // 31
+    DMA0_Channel5_IRQHandler_relay, // 32
+    DMA0_Channel6_IRQHandler_relay, // 33
+    unsupported_relay,              // 34: ADC1_2
+    unsupported_relay,              // 35: USB_TX
+    unsupported_relay,              // 36: USB_RX
+    unsupported_relay,              // 37: CAN1_RX1
+    unsupported_relay,              // 38: CAN1_SCE
+    unsupported_relay,              // 39: EXTI9_5
+    unsupported_relay,              // 40: TIM1_BRK
+    unsupported_relay,              // 41: TIM1_UP
+    unsupported_relay,              // 42: TIM1_TRG_COM
+    unsupported_relay,              // 43: TIM1_CC
+    unsupported_relay,              // 44: TIM2
+    unsupported_relay,              // 45: TIM3
+    unsupported_relay,              // 46: TIM4
+    I2C0_EV_IRQHandler_relay,       // 47
+    I2C0_ERR_IRQHandler_relay,      // 48
+    I2C1_EV_IRQHandler_relay,       // 49
+    I2C1_ERR_IRQHandler_relay,      // 50
+    unsupported_relay,              // 51: SPI1
+    unsupported_relay,              // 52: SPI2
+    USART0_IRQHandler_relay,        // 53
+    USART1_IRQHandler_relay,        // 54
+    USART2_IRQHandler_relay,        // 55
+    unsupported_relay,              // 56: EXTI15_10
+    unsupported_relay,              // 57: RTCAlarm
+    unsupported_relay,              // 58: USBWakeUp
+    unsupported_relay,              // 59: TIM8_BRK
+    unsupported_relay,              // 60: TIM8_UP
+    unsupported_relay,              // 61: TIM8_TRG_COM
+    unsupported_relay,              // 62: TIM8_CC
+    unsupported_relay,              // 63: RNG
+    unsupported_relay,              // 64: FSMC
+    unsupported_relay,              // 65: SDIO
+    unsupported_relay,              // 66: TIM5
+    unsupported_relay,              // 67: SPI3
+    unsupported_relay,              // 68: UART4
+    unsupported_relay,              // 69: UART5
+    unsupported_relay,              // 70: TIM6
+    unsupported_relay,              // 71: TIM7
+    DMA1_Channel0_IRQHandler_relay, // 72
+    DMA1_Channel1_IRQHandler_relay, // 73
+    DMA1_Channel2_IRQHandler_relay, // 74
+    DMA1_Channel3_IRQHandler_relay, // 75
+    DMA1_Channel4_IRQHandler_relay, // 76
+    ETH_IRQHandler_relay,           // 77
+    ETH_WKUP_IRQHandler_relay,      // 78
+    unsupported_relay,              // 79: CAN2_TX
+    unsupported_relay,              // 80: CAN2_RX0
+    unsupported_relay,              // 81: CAN2_RX1
+    unsupported_relay,              // 82: CAN2_SCE
+    OTG_FS_IRQHandler_relay,        // 83
+    unsupported_relay,              // 84: USBHSWakeup
+    USBHS_IRQHandler_relay,         // 85
+    unsupported_relay,              // 86: DVP
+    unsupported_relay,              // 87: UART6
+    unsupported_relay,              // 88: UART7
+    unsupported_relay,              // 89: UART8
+    unsupported_relay,              // 90: TIM9_BRK
+    unsupported_relay,              // 91: TIM9_UP
+    unsupported_relay,              // 92: TIM9_TRG_COM
+    unsupported_relay,              // 93: TIM9_CC
+    unsupported_relay,              // 94: TIM10_BRK
+    unsupported_relay,              // 95: TIM10_UP
+    unsupported_relay,              // 96: TIM10_TRG_COM
+    unsupported_relay,              // 97: TIM10_CC
+    DMA1_Channel5_IRQHandler_relay, // 98
+    DMA1_Channel6_IRQHandler_relay, // 99
+    unsupported_relay,              // 100
+    unsupported_relay,              // 101
+    unsupported_relay,              // 102
+    unsupported_relay,              // 103
 ]);

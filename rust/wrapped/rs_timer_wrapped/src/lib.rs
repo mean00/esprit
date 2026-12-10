@@ -4,9 +4,9 @@
 pub mod ffi;
 pub use ffi::*;
 
+use rs_mcu_traits::Result as HalResult;
 use rs_mcu_traits::handler::HandlerTable;
 use rs_mcu_traits::timer;
-use rs_mcu_traits::Result as HalResult;
 
 /// One handler slot: the wrapped C ABI exposes one timer channel per handle.
 static HANDLERS: HandlerTable<dyn timer::TimerHandler, 1> = HandlerTable::new();
@@ -127,7 +127,11 @@ impl timer::DelayTimer for DelayTimerWrapped {
         HANDLERS_DELAY.set(0, handler);
         match handler {
             Some(_) => unsafe {
-                ln_delay_timer_set_interrupt(self.raw, Some(delay_trampoline), core::ptr::null_mut());
+                ln_delay_timer_set_interrupt(
+                    self.raw,
+                    Some(delay_trampoline),
+                    core::ptr::null_mut(),
+                );
             },
             None => unsafe {
                 ln_delay_timer_set_interrupt(self.raw, None, core::ptr::null_mut());

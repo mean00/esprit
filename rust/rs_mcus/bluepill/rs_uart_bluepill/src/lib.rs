@@ -506,10 +506,14 @@ static RX_TIMER_SLOTS: [TimerSlot<u32>; UART_MAX_INSTANCES] = [
     TimerSlot::new(2, uart_rx_timer_cb),
 ];
 // The array above spells the instances out; keep it in step with the instance count.
-const _: () = assert!(UART_MAX_INSTANCES == 3, "add the missing RX_TIMER_SLOTS entry");
+const _: () = assert!(
+    UART_MAX_INSTANCES == 3,
+    "add the missing RX_TIMER_SLOTS entry"
+);
 
 /// One handler slot per USART instance.
-pub(crate) static HANDLERS: HandlerTable<dyn uart::UartHandler, UART_MAX_INSTANCES> = HandlerTable::new();
+pub(crate) static HANDLERS: HandlerTable<dyn uart::UartHandler, UART_MAX_INSTANCES> =
+    HandlerTable::new();
 
 /// Buffered transmitters, one per instance: a [`BufferedTx`] must live in a
 /// `static` because its DMA completion callback uses its address as cookie.

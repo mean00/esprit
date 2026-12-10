@@ -9,8 +9,7 @@
 /// [`Peripheral`] carries the C++ `enum Peripherals` values verbatim (`pNONE = 0` ..
 /// `pUSBFS_OTG_CH32v3x`, then the clock-only `pAPB1 = 100` .. `pSYSCLOCK`), which is why
 /// the conversion is a range check plus a cast.
-
-use crate::{disable, enable, reset, Peripheral};
+use crate::{Peripheral, disable, enable, reset};
 
 /// `enum Peripherals` spans 0..=37 and then 100..=102 (`esprit/include/lnPeripherals.h`).
 fn peripheral_of(value: i32) -> Option<Peripheral> {

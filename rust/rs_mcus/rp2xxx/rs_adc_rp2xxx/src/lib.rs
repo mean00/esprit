@@ -53,12 +53,12 @@ use core::ffi::c_void;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use rs_dma_rp2xxx::{DmaChannel, DmaTransferConfig, DmaTransferWidth};
-use rs_rtos::BinarySemaphore;
-use rs_rtos::sync_cell::SyncCell;
 use rs_gpio_rp2xxx::Pin;
 use rs_mcu_traits::adc::AdcHandler;
 use rs_mcu_traits::gpio::{Gpio, PinMode};
 use rs_rcu_rp2xxx::{Peripheral, Rcu};
+use rs_rtos::BinarySemaphore;
+use rs_rtos::sync_cell::SyncCell;
 
 /// The only ADC instance on both chips (the C++ driver asserted the same).
 pub const ADC_INSTANCE: u32 = 0;
@@ -782,7 +782,12 @@ impl rs_mcu_traits::adc::ScanAdc for TimingAdc {
     /// only decides how many samples go in.
     fn start_async(&mut self, output: &mut [u16]) -> rs_mcu_traits::Result<()> {
         let (per_channel, count) = self.split(output.len())?;
-        if self.start_async(per_channel, &mut output[..count], None, core::ptr::null_mut()) {
+        if self.start_async(
+            per_channel,
+            &mut output[..count],
+            None,
+            core::ptr::null_mut(),
+        ) {
             Ok(())
         } else {
             Err(rs_mcu_traits::Error::Busy)

@@ -39,7 +39,8 @@ pub extern "C" fn ln_get_us64() -> u64 {
         }
     };
     let elapsed_ticks = rvr + 1 - cvr;
-    let scale = (rs_rcu_bluepill::sysclk_gd32fx::SystemCoreClock.load(Ordering::Relaxed) / 1_000_000) as u64;
+    let scale = (rs_rcu_bluepill::sysclk_gd32fx::SystemCoreClock.load(Ordering::Relaxed)
+        / 1_000_000) as u64;
     (elapsed_ticks / scale) + before * 1000
 }
 

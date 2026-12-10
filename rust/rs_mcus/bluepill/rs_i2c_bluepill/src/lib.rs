@@ -1,16 +1,15 @@
 #![allow(unused_variables, unused_imports, unused_parens)]
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
-
 #![no_std]
 
 pub mod registers;
 
+use core::ptr::{read_volatile, write_volatile};
 use registers::*;
-use rs_rcu_bluepill::{Peripheral, enable};
 use rs_mcu_traits::handler::HandlerTable;
 use rs_mcu_traits::i2c;
 use rs_mcu_traits::{Error, Result};
-use core::ptr::{read_volatile, write_volatile};
+use rs_rcu_bluepill::{Peripheral, enable};
 
 /// Idiomatic struct representing an I2C master/slave hardware peripheral.
 pub struct I2c {
@@ -191,7 +190,6 @@ pub extern "C" fn i2cIrqHandler(instance: i32, error: bool) {
 }
 
 const I2C_MAX_INSTANCES: usize = 2;
-
 
 /// One handler slot per I²C instance.
 static HANDLERS: HandlerTable<dyn i2c::I2cHandler, I2C_MAX_INSTANCES> = HandlerTable::new();

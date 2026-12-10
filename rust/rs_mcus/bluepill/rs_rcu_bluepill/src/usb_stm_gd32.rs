@@ -10,7 +10,7 @@ use crate::registers::{
     LN_GD_RCU_ADDCTL_IRC48M_EN, LN_GD_RCU_ADDCTL_IRC48M_SEL, LN_GD_RCU_ADDCTL_IRC48M_STB,
     LN_RCU_CFG0_USBPSC_BITS, LN_RCU_CFG0_USBPSC_MASK, LN_RCU_CFG0_USBPSC_SHIFT, RcuRegisters,
 };
-use crate::{get_clock, Peripheral};
+use crate::{Peripheral, get_clock};
 
 const LN_VENDOR_STM: u32 = 1;
 const LN_VENDOR_GD: u32 = 2;

@@ -90,7 +90,8 @@ impl DmaTimer {
             .map_err(|_| DmaTimerError::InvalidClock)?;
 
         self.timer.set_channel_mode(self.channel, ChannelMode::Pwm0);
-        self.timer.set_channel_compare(self.channel, rollover / PWM_HALF_DUTY_DIVISOR);
+        self.timer
+            .set_channel_compare(self.channel, rollover / PWM_HALF_DUTY_DIVISOR);
         self.timer.set_channel_output(self.channel, true);
 
         self.rollover = rollover;
@@ -104,10 +105,12 @@ impl DmaTimer {
         let mem_addr = data as usize as u32;
 
         // Configure DMA in circular mode (8-bit source, 16-bit destination)
-        self.dma.begin_circular_tx_transfer(periph_addr, mem_addr, length as u32, false, true);
+        self.dma
+            .begin_circular_tx_transfer(periph_addr, mem_addr, length as u32, false, true);
 
         // Preload compare register with rollover / 2 and restore PWM mode
-        self.timer.set_channel_compare(self.channel, self.rollover / PWM_HALF_DUTY_DIVISOR);
+        self.timer
+            .set_channel_compare(self.channel, self.rollover / PWM_HALF_DUTY_DIVISOR);
         self.timer.enable_channel_dma(self.channel, true);
         self.timer.set_dma_on_compare_event(true);
         self.timer.set_channel_mode(self.channel, ChannelMode::Pwm0);
@@ -171,7 +174,8 @@ impl DmaTimer {
         self.timer.set_channel_output(self.channel, false);
         self.timer.enable_channel_dma(self.channel, false);
         self.timer.set_channel_compare(self.channel, 0);
-        self.timer.set_channel_mode(self.channel, ChannelMode::ForceLow);
+        self.timer
+            .set_channel_mode(self.channel, ChannelMode::ForceLow);
         self.dma.end_transfer();
     }
 }

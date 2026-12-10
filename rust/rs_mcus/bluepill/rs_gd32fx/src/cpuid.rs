@@ -10,8 +10,8 @@ use core::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 
 use crate::registers::{
     FpuMvfrRegisters, MVFR0_HW_MUL_DIV, MVFR0_SIMD_MASK, MVFR0_SIMD_SHIFT,
-    SCB_CPACR_FPU_FULL_ACCESS, SCB_CPUID_PARTNO_CM4, SCB_CPUID_PARTNO_MASK,
-    SCB_CPUID_PARTNO_SHIFT, ScbRegisters,
+    SCB_CPACR_FPU_FULL_ACCESS, SCB_CPUID_PARTNO_CM4, SCB_CPUID_PARTNO_MASK, SCB_CPUID_PARTNO_SHIFT,
+    ScbRegisters,
 };
 
 const LN_VENDOR_UNKNOWN: u32 = 0;

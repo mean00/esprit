@@ -33,14 +33,17 @@ const DEFAULT_ENTRY_TASK_STACK_BYTES: u32 = 1024;
 const DEFAULT_ENTRY_TASK_PRIORITY: u32 = 2;
 const FPU_CONTEXT_SLACK_WORDS: usize = 32;
 
-const ENTRY_TASK_STACK_BYTES: u32 =
-    parse_env_u32(option_env!("LN_INITIAL_STACK_SIZE"), DEFAULT_ENTRY_TASK_STACK_BYTES);
-const ENTRY_TASK_PRIORITY: freertos::UBaseType_t =
-    parse_env_u32(option_env!("LN_INITIAL_TASK_PRIORITY"), DEFAULT_ENTRY_TASK_PRIORITY)
-        as freertos::UBaseType_t;
-const ENTRY_TASK_STACK_WORDS: usize =
-    (ENTRY_TASK_STACK_BYTES as usize / core::mem::size_of::<freertos::StackType_t>())
-        + FPU_CONTEXT_SLACK_WORDS;
+const ENTRY_TASK_STACK_BYTES: u32 = parse_env_u32(
+    option_env!("LN_INITIAL_STACK_SIZE"),
+    DEFAULT_ENTRY_TASK_STACK_BYTES,
+);
+const ENTRY_TASK_PRIORITY: freertos::UBaseType_t = parse_env_u32(
+    option_env!("LN_INITIAL_TASK_PRIORITY"),
+    DEFAULT_ENTRY_TASK_PRIORITY,
+) as freertos::UBaseType_t;
+const ENTRY_TASK_STACK_WORDS: usize = (ENTRY_TASK_STACK_BYTES as usize
+    / core::mem::size_of::<freertos::StackType_t>())
+    + FPU_CONTEXT_SLACK_WORDS;
 
 static mut ENTRY_TASK_TCB: freertos::StaticTask_t = unsafe { core::mem::zeroed() };
 static mut ENTRY_TASK_STACK: [freertos::StackType_t; ENTRY_TASK_STACK_WORDS] =

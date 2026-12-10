@@ -9,8 +9,8 @@
 //! let val = q.receive(); // blocks until an item is available
 //! ```
 
-use crate::prelude::*;
 use crate::c_freertos as rn_freertos_c;
+use crate::prelude::*;
 use core::ffi::c_void;
 
 /// A fixed-capacity queue of items of type `T`.
@@ -39,7 +39,10 @@ impl<T> Queue<T> {
         let handle = unsafe {
             rn_freertos_c::xQueueGenericCreate(capacity as rn_freertos_c::UBaseType_t, item_size, 0) // 0 = standard queue
         };
-        assert!(!handle.is_null(), "Queue::new: xQueueGenericCreate returned NULL");
+        assert!(
+            !handle.is_null(),
+            "Queue::new: xQueueGenericCreate returned NULL"
+        );
         Self {
             handle,
             _phantom: PhantomData,
@@ -51,8 +54,7 @@ impl<T> Queue<T> {
     /// Send an item, blocking indefinitely until space is available.
     pub fn send(&self, item: T) -> Result<(), T> {
         let val_ref = &item as *const T as *const c_void;
-        let ret =
-            unsafe { rn_freertos_c::xQueueGenericSend(self.handle, val_ref, u32::MAX, 0) };
+        let ret = unsafe { rn_freertos_c::xQueueGenericSend(self.handle, val_ref, u32::MAX, 0) };
         if ret != 0 {
             // The item was copied into the queue – forget it so we don't drop
             // the original (the kernel now owns a copy).
@@ -96,12 +98,8 @@ impl<T> Queue<T> {
     pub unsafe fn send_from_isr(&self, item: T) -> Result<bool, T> {
         let val_ref = &item as *const T as *const c_void;
         let mut higher_woken: rn_freertos_c::BaseType_t = 0;
-        let ret = rn_freertos_c::xQueueGenericSendFromISR(
-            self.handle,
-            val_ref,
-            &mut higher_woken,
-            0,
-        );
+        let ret =
+            rn_freertos_c::xQueueGenericSendFromISR(self.handle, val_ref, &mut higher_woken, 0);
         if ret != 0 {
             core::mem::forget(item);
             Ok(higher_woken == 1)
@@ -116,13 +114,12 @@ impl<T> Queue<T> {
     pub fn receive(&self) -> T {
         let mut val: core::mem::MaybeUninit<T> = core::mem::MaybeUninit::uninit();
         let ret = unsafe {
-            rn_freertos_c::xQueueReceive(
-                self.handle,
-                val.as_mut_ptr() as *mut c_void,
-                u32::MAX,
-            )
+            rn_freertos_c::xQueueReceive(self.handle, val.as_mut_ptr() as *mut c_void, u32::MAX)
         };
-        assert!(ret != 0, "Queue::receive failed (timed out on infinite wait)");
+        assert!(
+            ret != 0,
+            "Queue::receive failed (timed out on infinite wait)"
+        );
         unsafe { val.assume_init() }
     }
 
@@ -183,9 +180,8 @@ impl<T> Queue<T> {
     /// Peek without blocking.
     pub fn try_peek(&self) -> Option<T> {
         let mut val: core::mem::MaybeUninit<T> = core::mem::MaybeUninit::uninit();
-        let ret = unsafe {
-            rn_freertos_c::xQueuePeek(self.handle, val.as_mut_ptr() as *mut c_void, 0)
-        };
+        let ret =
+            unsafe { rn_freertos_c::xQueuePeek(self.handle, val.as_mut_ptr() as *mut c_void, 0) };
         if ret != 0 {
             Some(unsafe { val.assume_init() })
         } else {

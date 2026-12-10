@@ -125,7 +125,8 @@ pub extern "C" fn lnserial_rx_create(
             if (*TX_INSTANCES.as_ptr())[instance as usize].is_none() {
                 (*TX_INSTANCES.as_ptr())[instance as usize] = Some(UartTx::new(instance, dma));
             }
-            (*RX_INSTANCES.as_ptr())[instance as usize] = Some(UartRx::new(instance, rx_buffer_size, dma));
+            (*RX_INSTANCES.as_ptr())[instance as usize] =
+                Some(UartRx::new(instance, rx_buffer_size, dma));
         }
     }
     pack_rx_handle(instance)

@@ -19,15 +19,15 @@ pub use registers::*;
 
 use core::ffi::c_void;
 use rs_dma_rp2xxx::{
-    DmaChannel, DmaGatherBlock, DmaScatterBlock, DmaTransferConfig, DmaTransferWidth,
-    DREQ_SPI0_RX, DREQ_SPI0_TX, DREQ_SPI1_RX, DREQ_SPI1_TX,
+    DREQ_SPI0_RX, DREQ_SPI0_TX, DREQ_SPI1_RX, DREQ_SPI1_TX, DmaChannel, DmaGatherBlock,
+    DmaScatterBlock, DmaTransferConfig, DmaTransferWidth,
 };
+use rs_gpio_rp2xxx::Pin;
 use rs_mcu_traits::gpio::{Gpio, PinMode};
-use rs_rtos::BinarySemaphore;
 use rs_mcu_traits::handler::HandlerTable;
 use rs_mcu_traits::spi;
-use rs_gpio_rp2xxx::Pin;
 use rs_rcu_rp2xxx::{Peripheral, Rcu};
+use rs_rtos::BinarySemaphore;
 
 const MAX_CHUNKS: usize = 32;
 
@@ -646,7 +646,12 @@ impl Spi {
         let Some(tx) = self.tx_dma.as_mut() else {
             return false;
         };
-        tx.configure_tx(dummy_ptr, dr_addr, count, DmaTransferConfig::new(width, tx_dreq).increment(false));
+        tx.configure_tx(
+            dummy_ptr,
+            dr_addr,
+            count,
+            DmaTransferConfig::new(width, tx_dreq).increment(false),
+        );
 
         let ok = self.done_sem.take_timeout(DMA_TIMEOUT_MS);
         self.wait_for_completion();
@@ -805,7 +810,12 @@ impl Spi {
             tx.attach_completion_semaphore(&self.done_sem);
         }
 
-        tx.configure_tx(src, dr_addr, count, DmaTransferConfig::new(width, dreq).increment(!repeat));
+        tx.configure_tx(
+            src,
+            dr_addr,
+            count,
+            DmaTransferConfig::new(width, dreq).increment(!repeat),
+        );
         true
     }
 
@@ -886,11 +896,7 @@ impl Spi {
 
     // --- Multi-Chunk (Scatter-Gather) Transfers ---
 
-    fn write_multi_chunk_internal(
-        &mut self,
-        block_count: usize,
-        width: DmaTransferWidth,
-    ) -> bool {
+    fn write_multi_chunk_internal(&mut self, block_count: usize, width: DmaTransferWidth) -> bool {
         if block_count == 0 {
             return true;
         }
@@ -913,7 +919,13 @@ impl Spi {
         let Some(tx) = self.tx_dma.as_mut() else {
             return false;
         };
-        tx.setup_gather(ctrl, &self.gather_blocks[..block_count], dr_addr, width, dreq);
+        tx.setup_gather(
+            ctrl,
+            &self.gather_blocks[..block_count],
+            dr_addr,
+            width,
+            dreq,
+        );
         tx.trigger_multi_chunk(ctrl);
 
         let ok = self.done_sem.take_timeout(DMA_TIMEOUT_MS);
@@ -932,7 +944,10 @@ impl Spi {
 
     /// Synchronous multi-chunk gather (writes multiple buffer slices in sequence via DMA).
     pub fn write8_multi_chunk(&mut self, chunks: &[&[u8]]) -> bool {
-        assert!(chunks.len() <= MAX_CHUNKS, "Too many chunks for static block buffer");
+        assert!(
+            chunks.len() <= MAX_CHUNKS,
+            "Too many chunks for static block buffer"
+        );
         for (i, chunk) in chunks.iter().enumerate() {
             self.gather_blocks[i] = DmaGatherBlock {
                 trans_count: chunk.len() as u32,
@@ -944,7 +959,10 @@ impl Spi {
 
     /// Synchronous multi-chunk gather for 16-bit words.
     pub fn write16_multi_chunk(&mut self, chunks: &[&[u16]]) -> bool {
-        assert!(chunks.len() <= MAX_CHUNKS, "Too many chunks for static block buffer");
+        assert!(
+            chunks.len() <= MAX_CHUNKS,
+            "Too many chunks for static block buffer"
+        );
         for (i, chunk) in chunks.iter().enumerate() {
             self.gather_blocks[i] = DmaGatherBlock {
                 trans_count: chunk.len() as u32,
@@ -1019,7 +1037,10 @@ impl Spi {
 
     /// Synchronous multi-chunk scatter (receives from SPI into multiple buffer slices in sequence).
     pub fn read8_multi_chunk(&mut self, chunks: &mut [&mut [u8]]) -> bool {
-        assert!(chunks.len() <= MAX_CHUNKS, "Too many chunks for static block buffer");
+        assert!(
+            chunks.len() <= MAX_CHUNKS,
+            "Too many chunks for static block buffer"
+        );
         let mut blocks = [DmaScatterBlock {
             write_addr: core::ptr::null_mut(),
             trans_count: 0,
@@ -1045,7 +1066,10 @@ impl Spi {
 
     /// Synchronous multi-chunk scatter for 16-bit words.
     pub fn read16_multi_chunk(&mut self, chunks: &mut [&mut [u16]]) -> bool {
-        assert!(chunks.len() <= MAX_CHUNKS, "Too many chunks for static block buffer");
+        assert!(
+            chunks.len() <= MAX_CHUNKS,
+            "Too many chunks for static block buffer"
+        );
         let mut blocks = [DmaScatterBlock {
             write_addr: core::ptr::null_mut(),
             trans_count: 0,
@@ -1105,7 +1129,13 @@ impl Spi {
         let Some(tx) = self.tx_dma.as_mut() else {
             return false;
         };
-        tx.setup_gather(ctrl, &self.gather_blocks[..block_count], dr_addr, width, dreq);
+        tx.setup_gather(
+            ctrl,
+            &self.gather_blocks[..block_count],
+            dr_addr,
+            width,
+            dreq,
+        );
         tx.trigger_multi_chunk(ctrl);
         true
     }
@@ -1117,19 +1147,17 @@ impl Spi {
         cb: Option<unsafe extern "C" fn(*mut c_void)>,
         cookie: *mut c_void,
     ) -> bool {
-        assert!(chunks.len() <= MAX_CHUNKS, "Too many chunks for static block buffer");
+        assert!(
+            chunks.len() <= MAX_CHUNKS,
+            "Too many chunks for static block buffer"
+        );
         for (i, chunk) in chunks.iter().enumerate() {
             self.gather_blocks[i] = DmaGatherBlock {
                 trans_count: chunk.len() as u32,
                 read_addr: chunk.as_ptr(),
             };
         }
-        self.async_write_multi_chunk_internal(
-            chunks.len(),
-            DmaTransferWidth::Byte,
-            cb,
-            cookie,
-        )
+        self.async_write_multi_chunk_internal(chunks.len(), DmaTransferWidth::Byte, cb, cookie)
     }
 
     /// Asynchronous multi-chunk gather write for 16-bit words.
@@ -1139,19 +1167,17 @@ impl Spi {
         cb: Option<unsafe extern "C" fn(*mut c_void)>,
         cookie: *mut c_void,
     ) -> bool {
-        assert!(chunks.len() <= MAX_CHUNKS, "Too many chunks for static block buffer");
+        assert!(
+            chunks.len() <= MAX_CHUNKS,
+            "Too many chunks for static block buffer"
+        );
         for (i, chunk) in chunks.iter().enumerate() {
             self.gather_blocks[i] = DmaGatherBlock {
                 trans_count: chunk.len() as u32,
                 read_addr: chunk.as_ptr() as *const u8,
             };
         }
-        self.async_write_multi_chunk_internal(
-            chunks.len(),
-            DmaTransferWidth::HalfWord,
-            cb,
-            cookie,
-        )
+        self.async_write_multi_chunk_internal(chunks.len(), DmaTransferWidth::HalfWord, cb, cookie)
     }
 }
 
@@ -1194,7 +1220,6 @@ mod tests {
         check_data_size(7);
     }
 }
-
 
 // ---------------------------------------------------------------------------
 //  The MCU-agnostic SPI contract
@@ -1354,4 +1379,3 @@ unsafe extern "C" fn tx_complete_trampoline(cookie: *mut core::ffi::c_void) {
         handler.on_tx_complete();
     }
 }
-

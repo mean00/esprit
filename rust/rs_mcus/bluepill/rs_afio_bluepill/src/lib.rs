@@ -1,6 +1,5 @@
 #![allow(unused_variables, unused_imports, unused_parens)]
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
-
 #![no_std]
 pub mod registers;
 
@@ -18,7 +17,8 @@ pub fn enable_afio() {
 pub fn release_jtag_pins() {
     enable_afio();
     critical_section::with(|_| unsafe {
-        modify_reg!(pcf0, |v| (v & !AFIO_PCF0_SWJ_CFG_MASK) | AFIO_PCF0_SWJ_CFG_SWD_NO_JTAG);
+        modify_reg!(pcf0, |v| (v & !AFIO_PCF0_SWJ_CFG_MASK)
+            | AFIO_PCF0_SWJ_CFG_SWD_NO_JTAG);
     });
 }
 
@@ -26,7 +26,8 @@ pub fn release_jtag_pins() {
 pub fn remap_timer2_partial() {
     enable_afio();
     critical_section::with(|_| unsafe {
-        modify_reg!(pcf0, |v| (v & !AFIO_PCF0_TIMER2_REMAP_MASK) | AFIO_PCF0_TIMER2_REMAP_PARTIAL);
+        modify_reg!(pcf0, |v| (v & !AFIO_PCF0_TIMER2_REMAP_MASK)
+            | AFIO_PCF0_TIMER2_REMAP_PARTIAL);
     });
 }
 

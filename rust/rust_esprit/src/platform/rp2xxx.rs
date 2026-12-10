@@ -14,22 +14,22 @@ pub(crate) use rs_rp2350_mcu as mcu;
 #[path = "../rp_sys_init.rs"]
 mod rp_sys_init;
 
-/// The SPI driver of the current target (`rs_spi_rp2xxx::Spi`).
-pub use rs_spi_rp2xxx::Spi as SpiDriver;
 /// The single-shot ADC driver of the current target (`rs_adc_rp2xxx::SimpleAdc`).
 pub use rs_adc_rp2xxx::SimpleAdc as AdcDriver;
 /// The scan (DMA / multi-sample) ADC driver of the current target (`rs_adc_rp2xxx::TimingAdc`).
 pub use rs_adc_rp2xxx::TimingAdc as ScanAdcDriver;
 /// The external-interrupt driver of the current target (`rs_exti_rp2xxx::Exti`).
 pub use rs_exti_rp2xxx::Exti as ExtiDriver;
-/// The UART driver of the current target (`rs_uart_rp2xxx::Uart`).
-pub use rs_uart_rp2xxx::Uart as UartDriver;
 /// The I²C driver of the current target (`rs_i2c_rp2xxx::I2c`).
 pub use rs_i2c_rp2xxx::I2c as I2cDriver;
-/// The timer channel driver of the current target (`rs_timer_rp2xxx::Timer`).
-pub use rs_timer_rp2xxx::Timer as TimerDriver;
+/// The SPI driver of the current target (`rs_spi_rp2xxx::Spi`).
+pub use rs_spi_rp2xxx::Spi as SpiDriver;
 /// The one-shot delay driver of the current target (`rs_timer_rp2xxx::DelayTimer`).
 pub use rs_timer_rp2xxx::DelayTimer as DelayTimerDriver;
+/// The timer channel driver of the current target (`rs_timer_rp2xxx::Timer`).
+pub use rs_timer_rp2xxx::Timer as TimerDriver;
+/// The UART driver of the current target (`rs_uart_rp2xxx::Uart`).
+pub use rs_uart_rp2xxx::Uart as UartDriver;
 
 /// The RP2040 / RP2350 pins (`rs_gpio_rp2xxx`).
 pub use rs_gpio_rp2xxx as gpio_rp2xxx;

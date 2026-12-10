@@ -1,5 +1,4 @@
 #![allow(non_camel_case_types, non_snake_case)]
-
 #![no_std]
 
 mod registers;
@@ -27,10 +26,10 @@ pub mod c_api;
 
 #[cfg(feature = "ch32v3x")]
 pub mod sysclk_ch32v3x;
-#[cfg(feature = "ch32v3x")]
-pub mod usb_ch32v3x;
 #[cfg(not(feature = "ch32v3x"))]
 pub mod sysclk_gd32fx;
+#[cfg(feature = "ch32v3x")]
+pub mod usb_ch32v3x;
 #[cfg(not(feature = "ch32v3x"))]
 pub mod usb_stm_gd32;
 
@@ -42,41 +41,146 @@ struct PeripheralInfo {
 fn get_periph_info(periph: Peripheral) -> Option<PeripheralInfo> {
     match periph {
         Peripheral::None => None,
-        Peripheral::Spi0 => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_SPI0 }),
-        Peripheral::Spi1 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_SPI1 }),
-        Peripheral::Spi2 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_SPI2 }),
-        Peripheral::Uart0 => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_USART0 }),
-        Peripheral::Uart1 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_USART1 }),
-        Peripheral::Uart2 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_USART2 }),
-        Peripheral::Uart3 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_USART3 }),
-        Peripheral::Uart4 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_USART4 }),
-        Peripheral::I2c0 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_I2C0 }),
-        Peripheral::I2c1 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_I2C1 }),
-        Peripheral::Can0 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_CAN0 }),
-        Peripheral::Can1 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_CAN1 }),
-        Peripheral::Dac => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_DAC }),
-        Peripheral::Pmu => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_PMU }),
-        Peripheral::Bkp => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_BKPI }),
-        Peripheral::Wwdgt => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_WWDGT }),
-        Peripheral::Timer0 => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_TIMER0 }),
-        Peripheral::Timer1 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_TIMER1 }),
-        Peripheral::Timer2 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_TIMER2 }),
-        Peripheral::Timer3 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_TIMER3 }),
-        Peripheral::Timer4 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_TIMER4 }),
-        Peripheral::Timer5 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_TIMER5 }),
-        Peripheral::Timer6 => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_TIMER6 }),
-        Peripheral::Usb => Some(PeripheralInfo { bus: BUS_APB1, mask: RCU_APB1_USBD }),
-        Peripheral::Adc0 => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_ADC0 }),
-        Peripheral::Adc1 => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_ADC1 }),
-        Peripheral::GpioA => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_PA }),
-        Peripheral::GpioB => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_PB }),
-        Peripheral::GpioC => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_PC }),
-        Peripheral::GpioD => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_PD }),
-        Peripheral::GpioE => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_PE }),
-        Peripheral::Afio => Some(PeripheralInfo { bus: BUS_APB2, mask: RCU_APB2_AF }),
-        Peripheral::Dma0 => Some(PeripheralInfo { bus: BUS_AHB, mask: RCU_AHB_DMA0 }),
-        Peripheral::Dma1 => Some(PeripheralInfo { bus: BUS_AHB, mask: RCU_AHB_DMA1 }),
-        Peripheral::Ethernet => Some(PeripheralInfo { bus: BUS_AHB, mask: RCU_AHB_ETHMAC }),
+        Peripheral::Spi0 => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_SPI0,
+        }),
+        Peripheral::Spi1 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_SPI1,
+        }),
+        Peripheral::Spi2 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_SPI2,
+        }),
+        Peripheral::Uart0 => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_USART0,
+        }),
+        Peripheral::Uart1 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_USART1,
+        }),
+        Peripheral::Uart2 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_USART2,
+        }),
+        Peripheral::Uart3 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_USART3,
+        }),
+        Peripheral::Uart4 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_USART4,
+        }),
+        Peripheral::I2c0 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_I2C0,
+        }),
+        Peripheral::I2c1 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_I2C1,
+        }),
+        Peripheral::Can0 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_CAN0,
+        }),
+        Peripheral::Can1 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_CAN1,
+        }),
+        Peripheral::Dac => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_DAC,
+        }),
+        Peripheral::Pmu => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_PMU,
+        }),
+        Peripheral::Bkp => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_BKPI,
+        }),
+        Peripheral::Wwdgt => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_WWDGT,
+        }),
+        Peripheral::Timer0 => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_TIMER0,
+        }),
+        Peripheral::Timer1 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_TIMER1,
+        }),
+        Peripheral::Timer2 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_TIMER2,
+        }),
+        Peripheral::Timer3 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_TIMER3,
+        }),
+        Peripheral::Timer4 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_TIMER4,
+        }),
+        Peripheral::Timer5 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_TIMER5,
+        }),
+        Peripheral::Timer6 => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_TIMER6,
+        }),
+        Peripheral::Usb => Some(PeripheralInfo {
+            bus: BUS_APB1,
+            mask: RCU_APB1_USBD,
+        }),
+        Peripheral::Adc0 => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_ADC0,
+        }),
+        Peripheral::Adc1 => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_ADC1,
+        }),
+        Peripheral::GpioA => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_PA,
+        }),
+        Peripheral::GpioB => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_PB,
+        }),
+        Peripheral::GpioC => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_PC,
+        }),
+        Peripheral::GpioD => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_PD,
+        }),
+        Peripheral::GpioE => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_PE,
+        }),
+        Peripheral::Afio => Some(PeripheralInfo {
+            bus: BUS_APB2,
+            mask: RCU_APB2_AF,
+        }),
+        Peripheral::Dma0 => Some(PeripheralInfo {
+            bus: BUS_AHB,
+            mask: RCU_AHB_DMA0,
+        }),
+        Peripheral::Dma1 => Some(PeripheralInfo {
+            bus: BUS_AHB,
+            mask: RCU_AHB_DMA1,
+        }),
+        Peripheral::Ethernet => Some(PeripheralInfo {
+            bus: BUS_AHB,
+            mask: RCU_AHB_ETHMAC,
+        }),
         Peripheral::UsbHsCh32v3x => AHB_USBHS.map(|mask| PeripheralInfo { bus: BUS_AHB, mask }),
         Peripheral::UsbFsOtgCh32v3x => {
             AHB_USBFS_OTG.map(|mask| PeripheralInfo { bus: BUS_AHB, mask })
@@ -117,7 +221,10 @@ pub fn enable(periph: Peripheral) {
     if matches!(periph, Peripheral::Adc0 | Peripheral::Adc1) {
         // Divide APB2 by 8 for the SAR ADC (reset default 00 is /2 = 72 MHz at
         // 144 MHz sysclk, well above the 14 MHz CH32V307 / 40 MHz GD32F303 limit).
-        unsafe { modify_reg!(cfg0, |v| (v & !LN_RCU_CFG0_ADCPSC_MASK) | LN_RCU_CFG0_ADCPSC_DIV8) };
+        unsafe {
+            modify_reg!(cfg0, |v| (v & !LN_RCU_CFG0_ADCPSC_MASK)
+                | LN_RCU_CFG0_ADCPSC_DIV8)
+        };
     }
     if let Some(info) = get_periph_info(periph) {
         unsafe {
@@ -184,7 +291,6 @@ pub fn get_clock(periph: Peripheral) -> u32 {
         sysclk_gd32fx::get_clock_c(periph)
     }
 }
-
 
 /// Idiomatic struct interface for Reset and Clock Unit (RCU/RCC).
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]

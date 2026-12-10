@@ -46,9 +46,8 @@ pub struct UartRxWrapped {
 
 impl UartRxWrapped {
     pub fn new(instance: u32, buffer_size: u32, dma: bool) -> Self {
-        let raw = unsafe {
-            lnserial_rx_create(instance as cty::c_uint, buffer_size as cty::c_uint, dma)
-        };
+        let raw =
+            unsafe { lnserial_rx_create(instance as cty::c_uint, buffer_size as cty::c_uint, dma) };
         assert!(!raw.is_null(), "lnserial_rx_create returned NULL");
         Self { raw }
     }
@@ -131,9 +130,8 @@ impl uart::Uart for Uart {
     }
 
     fn write(&mut self, data: &[u8]) -> rs_mcu_traits::Result<()> {
-        let ok = unsafe {
-            lnserial_tx_transmit(self.tx.raw, data.len() as cty::c_uint, data.as_ptr())
-        };
+        let ok =
+            unsafe { lnserial_tx_transmit(self.tx.raw, data.len() as cty::c_uint, data.as_ptr()) };
         if ok {
             if let Some(handler) = HANDLERS.get(self.instance as usize) {
                 handler.on_tx_complete();
@@ -156,7 +154,11 @@ impl uart::Uart for Uart {
 
     fn read(&mut self, buffer: &mut [u8]) -> rs_mcu_traits::Result<usize> {
         let read = unsafe {
-            lnserial_rx_read(self.rx.raw, buffer.len() as cty::c_uint, buffer.as_mut_ptr())
+            lnserial_rx_read(
+                self.rx.raw,
+                buffer.len() as cty::c_uint,
+                buffer.as_mut_ptr(),
+            )
         };
         let read = read.max(0) as usize;
         if read > 0 {
@@ -182,4 +184,3 @@ impl uart::Uart for Uart {
         HANDLERS.set(self.instance as usize, handler);
     }
 }
-

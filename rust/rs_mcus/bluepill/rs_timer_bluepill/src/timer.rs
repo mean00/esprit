@@ -7,7 +7,7 @@ use core::ptr::{read_volatile, write_volatile};
 use rs_mcu_traits::handler::HandlerTable;
 use rs_mcu_traits::timer;
 use rs_mcu_traits::{Error, Result as HalResult};
-use rs_rcu_bluepill::{enable, get_clock, Peripheral};
+use rs_rcu_bluepill::{Peripheral, enable, get_clock};
 
 /// Output compare modes for timer channels.
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -83,7 +83,6 @@ impl Timer {
         }
     }
 
-
     /// Set counter prescaler value.
     #[inline]
     pub fn set_prescaler(&mut self, psc: u16) {
@@ -111,7 +110,11 @@ impl Timer {
     pub fn set_auto_reload_preload(&mut self, enabled: bool) {
         unsafe {
             rs_mcu_traits::reg_modify!(self.regs, ctl0, |v| {
-                if enabled { v | TIMER_CTL0_ARPE } else { v & !TIMER_CTL0_ARPE }
+                if enabled {
+                    v | TIMER_CTL0_ARPE
+                } else {
+                    v & !TIMER_CTL0_ARPE
+                }
             });
         }
     }
@@ -154,7 +157,6 @@ impl Timer {
             ChannelMode::ForceLow => TIMER_CHCTL_MODE_FORCE_LOW,
         };
         let cfg = mode_val << TIMER_CHCTL_MODE_SHIFT;
-
 
         unsafe {
             match channel {
@@ -216,7 +218,11 @@ impl Timer {
     pub fn set_dma_on_compare_event(&mut self, enabled: bool) {
         unsafe {
             rs_mcu_traits::reg_modify!(self.regs, ctl1, |v| {
-                if enabled { v | TIMER_CTL1_DMAS } else { v & !TIMER_CTL1_DMAS }
+                if enabled {
+                    v | TIMER_CTL1_DMAS
+                } else {
+                    v & !TIMER_CTL1_DMAS
+                }
             });
         }
     }
@@ -225,7 +231,8 @@ impl Timer {
     #[inline]
     pub fn channel_compare_reg_addr(&self, channel: u32) -> u32 {
         unsafe {
-            core::ptr::addr_of_mut!((*self.regs).chcv0) as usize as u32 + (channel * TIMER_REG_OFFSET_BYTES)
+            core::ptr::addr_of_mut!((*self.regs).chcv0) as usize as u32
+                + (channel * TIMER_REG_OFFSET_BYTES)
         }
     }
 }
@@ -343,4 +350,3 @@ impl PwmTimer {
         self.timer.disable();
     }
 }
-

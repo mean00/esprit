@@ -250,7 +250,9 @@ pub extern "C" fn lnspi_asyncWrite8(
     }
     // SAFETY: the caller passes `n` bytes at `data`.
     let data = unsafe { core::slice::from_raw_parts(data, n as usize) };
-    with_spi(handle, false, |spi| spi.async_write8(data, cb, cookie, repeat))
+    with_spi(handle, false, |spi| {
+        spi.async_write8(data, cb, cookie, repeat)
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -267,7 +269,9 @@ pub extern "C" fn lnspi_nextWrite8(
     }
     // SAFETY: the caller passes `n` bytes at `data`.
     let data = unsafe { core::slice::from_raw_parts(data, n as usize) };
-    with_spi(handle, false, |spi| spi.next_write8(data, cb, cookie, repeat))
+    with_spi(handle, false, |spi| {
+        spi.next_write8(data, cb, cookie, repeat)
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -284,7 +288,9 @@ pub extern "C" fn lnspi_asyncWrite16(
     }
     // SAFETY: the caller passes `n` words at `data`.
     let data = unsafe { core::slice::from_raw_parts(data, n as usize) };
-    with_spi(handle, false, |spi| spi.async_write16(data, cb, cookie, repeat))
+    with_spi(handle, false, |spi| {
+        spi.async_write16(data, cb, cookie, repeat)
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -301,7 +307,9 @@ pub extern "C" fn lnspi_nextWrite16(
     }
     // SAFETY: the caller passes `n` words at `data`.
     let data = unsafe { core::slice::from_raw_parts(data, n as usize) };
-    with_spi(handle, false, |spi| spi.next_write16(data, cb, cookie, repeat))
+    with_spi(handle, false, |spi| {
+        spi.next_write16(data, cb, cookie, repeat)
+    })
 }
 
 #[unsafe(no_mangle)]

@@ -10,7 +10,10 @@ unsafe extern "C" {
 }
 
 #[unsafe(export_name = "_Z21lnSetInterruptHandlerRK5LnIRQPFvvE")]
-pub unsafe extern "C" fn ln_set_interrupt_handler(irq: *const i32, handler: Option<extern "C" fn()>) {
+pub unsafe extern "C" fn ln_set_interrupt_handler(
+    irq: *const i32,
+    handler: Option<extern "C" fn()>,
+) {
     // SAFETY: `irq` is a valid C++ `const LnIRQ &` and `real_irq` indexes into `ram_vector_table`.
     let real_irq = (unsafe { *irq } + 16) as usize;
     let addr = handler.map_or(0u32, |f| f as usize as u32);

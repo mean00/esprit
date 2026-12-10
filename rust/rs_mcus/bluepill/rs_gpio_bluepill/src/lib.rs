@@ -1,17 +1,15 @@
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
 #![feature(min_adt_const_params)]
-
 #![no_std]
 
 mod registers;
 use registers::GpioRegisters;
 
 use rs_bluepill::{
-    GPIOA_BASE, GPIOB_BASE, GPIOC_BASE, GPIOD_BASE, GPIOE_BASE, GPIOF_BASE,
-    GPIOG_BASE,
+    GPIOA_BASE, GPIOB_BASE, GPIOC_BASE, GPIOD_BASE, GPIOE_BASE, GPIOF_BASE, GPIOG_BASE,
 };
-use rs_mcu_traits::gpio::{self, PinMode};
 use rs_mcu_traits::Result;
+use rs_mcu_traits::gpio::{self, PinMode};
 
 // --- Idiomatic Rust Core ---
 
@@ -37,20 +35,118 @@ pub enum Mode {
 #[repr(u32)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq, core::marker::ConstParamTy)]
 pub enum Pin {
-    PA0 = 0, PA1 = 1, PA2 = 2, PA3 = 3, PA4 = 4, PA5 = 5, PA6 = 6, PA7 = 7,
-    PA8 = 8, PA9 = 9, PA10 = 10, PA11 = 11, PA12 = 12, PA13 = 13, PA14 = 14, PA15 = 15,
-    PB0 = 16, PB1 = 17, PB2 = 18, PB3 = 19, PB4 = 20, PB5 = 21, PB6 = 22, PB7 = 23,
-    PB8 = 24, PB9 = 25, PB10 = 26, PB11 = 27, PB12 = 28, PB13 = 29, PB14 = 30, PB15 = 31,
-    PC0 = 32, PC1 = 33, PC2 = 34, PC3 = 35, PC4 = 36, PC5 = 37, PC6 = 38, PC7 = 39,
-    PC8 = 40, PC9 = 41, PC10 = 42, PC11 = 43, PC12 = 44, PC13 = 45, PC14 = 46, PC15 = 47,
-    PD0 = 48, PD1 = 49, PD2 = 50, PD3 = 51, PD4 = 52, PD5 = 53, PD6 = 54, PD7 = 55,
-    PD8 = 56, PD9 = 57, PD10 = 58, PD11 = 59, PD12 = 60, PD13 = 61, PD14 = 62, PD15 = 63,
-    PE0 = 64, PE1 = 65, PE2 = 66, PE3 = 67, PE4 = 68, PE5 = 69, PE6 = 70, PE7 = 71,
-    PE8 = 72, PE9 = 73, PE10 = 74, PE11 = 75, PE12 = 76, PE13 = 77, PE14 = 78, PE15 = 79,
-    PF0 = 80, PF1 = 81, PF2 = 82, PF3 = 83, PF4 = 84, PF5 = 85, PF6 = 86, PF7 = 87,
-    PF8 = 88, PF9 = 89, PF10 = 90, PF11 = 91, PF12 = 92, PF13 = 93, PF14 = 94, PF15 = 95,
-    PG0 = 96, PG1 = 97, PG2 = 98, PG3 = 99, PG4 = 100, PG5 = 101, PG6 = 102, PG7 = 103,
-    PG8 = 104, PG9 = 105, PG10 = 106, PG11 = 107, PG12 = 108, PG13 = 109, PG14 = 110, PG15 = 111,
+    PA0 = 0,
+    PA1 = 1,
+    PA2 = 2,
+    PA3 = 3,
+    PA4 = 4,
+    PA5 = 5,
+    PA6 = 6,
+    PA7 = 7,
+    PA8 = 8,
+    PA9 = 9,
+    PA10 = 10,
+    PA11 = 11,
+    PA12 = 12,
+    PA13 = 13,
+    PA14 = 14,
+    PA15 = 15,
+    PB0 = 16,
+    PB1 = 17,
+    PB2 = 18,
+    PB3 = 19,
+    PB4 = 20,
+    PB5 = 21,
+    PB6 = 22,
+    PB7 = 23,
+    PB8 = 24,
+    PB9 = 25,
+    PB10 = 26,
+    PB11 = 27,
+    PB12 = 28,
+    PB13 = 29,
+    PB14 = 30,
+    PB15 = 31,
+    PC0 = 32,
+    PC1 = 33,
+    PC2 = 34,
+    PC3 = 35,
+    PC4 = 36,
+    PC5 = 37,
+    PC6 = 38,
+    PC7 = 39,
+    PC8 = 40,
+    PC9 = 41,
+    PC10 = 42,
+    PC11 = 43,
+    PC12 = 44,
+    PC13 = 45,
+    PC14 = 46,
+    PC15 = 47,
+    PD0 = 48,
+    PD1 = 49,
+    PD2 = 50,
+    PD3 = 51,
+    PD4 = 52,
+    PD5 = 53,
+    PD6 = 54,
+    PD7 = 55,
+    PD8 = 56,
+    PD9 = 57,
+    PD10 = 58,
+    PD11 = 59,
+    PD12 = 60,
+    PD13 = 61,
+    PD14 = 62,
+    PD15 = 63,
+    PE0 = 64,
+    PE1 = 65,
+    PE2 = 66,
+    PE3 = 67,
+    PE4 = 68,
+    PE5 = 69,
+    PE6 = 70,
+    PE7 = 71,
+    PE8 = 72,
+    PE9 = 73,
+    PE10 = 74,
+    PE11 = 75,
+    PE12 = 76,
+    PE13 = 77,
+    PE14 = 78,
+    PE15 = 79,
+    PF0 = 80,
+    PF1 = 81,
+    PF2 = 82,
+    PF3 = 83,
+    PF4 = 84,
+    PF5 = 85,
+    PF6 = 86,
+    PF7 = 87,
+    PF8 = 88,
+    PF9 = 89,
+    PF10 = 90,
+    PF11 = 91,
+    PF12 = 92,
+    PF13 = 93,
+    PF14 = 94,
+    PF15 = 95,
+    PG0 = 96,
+    PG1 = 97,
+    PG2 = 98,
+    PG3 = 99,
+    PG4 = 100,
+    PG5 = 101,
+    PG6 = 102,
+    PG7 = 103,
+    PG8 = 104,
+    PG9 = 105,
+    PG10 = 106,
+    PG11 = 107,
+    PG12 = 108,
+    PG13 = 109,
+    PG14 = 110,
+    PG15 = 111,
 }
 
 impl Pin {
@@ -72,7 +168,9 @@ impl From<u32> for Pin {
     }
 }
 
-const PORTS: [u32; 7] = [GPIOA_BASE, GPIOB_BASE, GPIOC_BASE, GPIOD_BASE, GPIOE_BASE, GPIOF_BASE, GPIOG_BASE];
+const PORTS: [u32; 7] = [
+    GPIOA_BASE, GPIOB_BASE, GPIOC_BASE, GPIOD_BASE, GPIOE_BASE, GPIOF_BASE, GPIOG_BASE,
+];
 
 #[inline]
 pub(crate) fn get_port_ptr(port: u32) -> *mut GpioRegisters {
@@ -135,9 +233,7 @@ pub fn read(pin: Pin) -> bool {
     let port = get_ptr(pin);
     let bit = get_bit(pin);
     // SAFETY: reading istat register.
-    unsafe {
-        (rs_mcu_traits::reg_read!(port, istat) & (1 << bit)) != 0
-    }
+    unsafe { (rs_mcu_traits::reg_read!(port, istat) & (1 << bit)) != 0 }
 }
 
 #[inline]
@@ -168,9 +264,7 @@ pub fn port_out_register(port: u32) -> *mut u32 {
 pub fn read_port(port: u32) -> u32 {
     let port_ptr = get_port_ptr(port);
     // SAFETY: reading istat register.
-    unsafe {
-        rs_mcu_traits::reg_read!(port_ptr, istat)
-    }
+    unsafe { rs_mcu_traits::reg_read!(port_ptr, istat) }
 }
 
 pub fn set_mode(pin: Pin, mode: Mode, speed_in_mhz: u32) {
@@ -207,9 +301,11 @@ pub fn set_mode(pin: Pin, mode: Mode, speed_in_mhz: u32) {
     critical_section::with(|_| unsafe {
         if bit > 7 {
             bit &= 7;
-            rs_mcu_traits::reg_modify!(port, ctl1, |v| (v & !(0xF << (bit * 4))) | (val << (bit * 4)));
+            rs_mcu_traits::reg_modify!(port, ctl1, |v| (v & !(0xF << (bit * 4)))
+                | (val << (bit * 4)));
         } else {
-            rs_mcu_traits::reg_modify!(port, ctl0, |v| (v & !(0xF << (bit * 4))) | (val << (bit * 4)));
+            rs_mcu_traits::reg_modify!(port, ctl0, |v| (v & !(0xF << (bit * 4)))
+                | (val << (bit * 4)));
         }
     });
 }

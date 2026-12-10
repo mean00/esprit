@@ -115,158 +115,158 @@ mod active_logger {
     #[cfg(all(feature = "logger_uart1", feature = "logger_uart2"))]
     compile_error!("logger_uart1 and logger_uart2 are mutually exclusive");
 
-/// Serialises every log line and protects the two format buffers below, exactly
-/// like the C++ `static lnMutex loggerMutex`.  `Mutex` is recursive and keeps
-/// its kernel object in its own storage, so this is plain `.bss` (no heap,
-/// malloc_used.md §8.1 B1).
-static LOGGER_MUTEX: Mutex<()> = Mutex::new(());
+    /// Serialises every log line and protects the two format buffers below, exactly
+    /// like the C++ `static lnMutex loggerMutex`.  `Mutex` is recursive and keeps
+    /// its kernel object in its own storage, so this is plain `.bss` (no heap,
+    /// malloc_used.md §8.1 B1).
+    static LOGGER_MUTEX: Mutex<()> = Mutex::new(());
 
-/// The C++ `static lnLoggerFunction *loggerFunction`, i.e. the `setLogger()`
-/// override.  Read under `LOGGER_MUTEX`, written without it -- same as the C++
-/// code, where `setLogger()` does not lock either.
-static mut OVERRIDE: LoggerFn = None;
+    /// The C++ `static lnLoggerFunction *loggerFunction`, i.e. the `setLogger()`
+    /// override.  Read under `LOGGER_MUTEX`, written without it -- same as the C++
+    /// code, where `setLogger()` does not lock either.
+    static mut OVERRIDE: LoggerFn = None;
 
-/// The output path: `createLnSerialTxOnly(debugUart, true, true)` + `init()`.
-static SINK: BufferedTx = BufferedTx::new(LOGGER_UART);
+    /// The output path: `createLnSerialTxOnly(debugUart, true, true)` + `init()`.
+    static SINK: BufferedTx = BufferedTx::new(LOGGER_UART);
 
-/// One `static char buffer[128]`.
-struct LineBuffer(UnsafeCell<[u8; LINE_SIZE]>);
+    /// One `static char buffer[128]`.
+    struct LineBuffer(UnsafeCell<[u8; LINE_SIZE]>);
 
-// SAFETY: a buffer is only touched while its owner holds `LOGGER_MUTEX`
-// (`Logger`), or for the single formatting step of `Logger_C`, which is exactly
-// how the C++ static buffers are used.
-unsafe impl Sync for LineBuffer {}
+    // SAFETY: a buffer is only touched while its owner holds `LOGGER_MUTEX`
+    // (`Logger`), or for the single formatting step of `Logger_C`, which is exactly
+    // how the C++ static buffers are used.
+    unsafe impl Sync for LineBuffer {}
 
-impl LineBuffer {
-    const fn new() -> Self {
-        Self(UnsafeCell::new([0; LINE_SIZE]))
-    }
+    impl LineBuffer {
+        const fn new() -> Self {
+            Self(UnsafeCell::new([0; LINE_SIZE]))
+        }
 
-    /// Start of the line, as a writable byte pointer.
-    fn as_mut_ptr(&self) -> *mut u8 {
-        self.0.get() as *mut u8
-    }
-}
-
-static LOGGER_LINE: LineBuffer = LineBuffer::new();
-static LOGGER_C_LINE: LineBuffer = LineBuffer::new();
-
-unsafe extern "C" {
-    /// esprit's embedded `vsnprintf_` (`embedded_printf/printf.c`), the function
-    /// the C++ side calls through `printf.h`'s `#define vsnprintf vsnprintf_`.
-    /// `VaList` is ABI-compatible with C's `va_list` on both targets.
-    fn vsnprintf_(s: *mut c_char, n: usize, format: *const c_char, ap: VaList<'_>) -> c_int;
-}
-
-/// `strlen()` of a formatted line.  `Logger`/`Logger_C` always terminate the
-/// buffer, so the scan stops at the latest at `LINE_SIZE - 1`.
-unsafe fn line_len(line: *const u8) -> c_int {
-    let mut n = 0;
-    while unsafe { *line.add(n) } != 0 {
-        n += 1;
-    }
-    n as c_int
-}
-
-/// Format `fmt`/`args` into `line` (leaving room for the terminator), then send
-/// it.  The C++ versions call `vsnprintf(buffer, 127, ...)` -- which the
-/// preprocessor turns into `vsnprintf_` -- force `buffer[127] = 0` and then use
-/// `strlen()`: same thing here.
-unsafe fn format_line(line: *mut u8, fmt: *const c_char, args: VaList<'_>) {
-    // The return value is the length that *would* have been written; the C++
-    // code ignores it and re-measures with strlen, so this does too.
-    unsafe {
-        vsnprintf_(line as *mut c_char, LINE_SIZE - 1, fmt, args);
-        *line.add(LINE_SIZE - 1) = 0;
-    }
-}
-
-/// The single funnel every producer goes through (`Logger`, `Logger_C`, the Rust
-/// `logger!` macro, ...): the `setLogger()` override if there is one, the UART
-/// otherwise.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Logger_chars(n: c_int, data: *const c_char) {
-    // A zero sized DMA transfer does not work (C++: `if (!n) return;`).
-    if n <= 0 || data.is_null() {
-        return;
-    }
-    let _guard = LOGGER_MUTEX.lock();
-    // SAFETY: `OVERRIDE` is only assigned by `setLogger()`.
-    let target = unsafe { OVERRIDE };
-    match target {
-        Some(f) => unsafe { f(n, data) },
-        None => {
-            // SAFETY: the caller promises `n` readable bytes.
-            let bytes = unsafe { core::slice::from_raw_parts(data as *const u8, n as usize) };
-            SINK.write(bytes);
+        /// Start of the line, as a writable byte pointer.
+        fn as_mut_ptr(&self) -> *mut u8 {
+            self.0.get() as *mut u8
         }
     }
-}
 
-/// `Logger(const char *fmt, ...)`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Logger(fmt: *const c_char, args: ...) {
-    if fmt.is_null() {
-        return;
-    }
-    // SAFETY: `fmt` is a C string; the C++ code reads `fmt[0]` unconditionally.
-    if unsafe { *fmt } == 0 {
-        return;
-    }
-    let _guard = LOGGER_MUTEX.lock();
-    let line = LOGGER_LINE.as_mut_ptr();
-    unsafe {
-        format_line(line, fmt, args);
-        Logger_chars(line_len(line), line as *const c_char);
-    }
-}
+    static LOGGER_LINE: LineBuffer = LineBuffer::new();
+    static LOGGER_C_LINE: LineBuffer = LineBuffer::new();
 
-/// `int Logger_C(const char *fmt, ...)`; always returns 0, like the C++ one.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn Logger_C(fmt: *const c_char, args: ...) -> c_int {
-    if fmt.is_null() {
-        return 0;
+    unsafe extern "C" {
+        /// esprit's embedded `vsnprintf_` (`embedded_printf/printf.c`), the function
+        /// the C++ side calls through `printf.h`'s `#define vsnprintf vsnprintf_`.
+        /// `VaList` is ABI-compatible with C's `va_list` on both targets.
+        fn vsnprintf_(s: *mut c_char, n: usize, format: *const c_char, ap: VaList<'_>) -> c_int;
     }
-    // No lock around the formatting: the C++ `Logger_C` has none either (its
-    // buffer is separate from `Logger`'s, and `Logger_chars` locks below).
-    let line = LOGGER_C_LINE.as_mut_ptr();
-    unsafe {
-        format_line(line, fmt, args);
-        Logger_chars(line_len(line), line as *const c_char);
+
+    /// `strlen()` of a formatted line.  `Logger`/`Logger_C` always terminate the
+    /// buffer, so the scan stops at the latest at `LINE_SIZE - 1`.
+    unsafe fn line_len(line: *const u8) -> c_int {
+        let mut n = 0;
+        while unsafe { *line.add(n) } != 0 {
+            n += 1;
+        }
+        n as c_int
     }
-    0
-}
 
-/// Install (or with `None`, remove) the output override.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn setLogger(f: LoggerFn) {
-    // SAFETY: single word store, and the reader runs from task context; the C++
-    // `setLogger()` is equally unsynchronised.
-    unsafe { OVERRIDE = f };
-}
-
-/// The logger's mutex needs no initialisation: `LOGGER_MUTEX` is a `.bss` object
-/// that creates its kernel object on first use, like the C++ `lnMutex` it
-/// replaces.  Kept as a symbol because `ln_esp_sysinit.cpp` calls it.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn LoggerInitMutex() {}
-
-/// Set the debug UART up.  The C++ version allocates a
-/// `lnSerialBpTxOnlyBufferedDma` on the heap and calls `init()`/`setSpeed()`;
-/// here the sink already lives in `.bss` (`SINK`) and `init()` is idempotent.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn LoggerInit() {
-    // SAFETY: plain calls, no invariants to uphold.
-    unsafe {
-        LoggerInitMutex();
-        SINK.init(BAUDRATE);
+    /// Format `fmt`/`args` into `line` (leaving room for the terminator), then send
+    /// it.  The C++ versions call `vsnprintf(buffer, 127, ...)` -- which the
+    /// preprocessor turns into `vsnprintf_` -- force `buffer[127] = 0` and then use
+    /// `strlen()`: same thing here.
+    unsafe fn format_line(line: *mut u8, fmt: *const c_char, args: VaList<'_>) {
+        // The return value is the length that *would* have been written; the C++
+        // code ignores it and re-measures with strlen, so this does too.
+        unsafe {
+            vsnprintf_(line as *mut c_char, LINE_SIZE - 1, fmt, args);
+            *line.add(LINE_SIZE - 1) = 0;
+        }
     }
-}
 
-/// Last-resort output for a crash report: C++
-/// `serial0->init(); serial0->setSpeed(115200); serial0->rawWrite(strlen(st), st)`.
-/// `raw_write` is polled (no interrupt, no DMA), so it works whatever state the
-/// system is in.
+    /// The single funnel every producer goes through (`Logger`, `Logger_C`, the Rust
+    /// `logger!` macro, ...): the `setLogger()` override if there is one, the UART
+    /// otherwise.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger_chars(n: c_int, data: *const c_char) {
+        // A zero sized DMA transfer does not work (C++: `if (!n) return;`).
+        if n <= 0 || data.is_null() {
+            return;
+        }
+        let _guard = LOGGER_MUTEX.lock();
+        // SAFETY: `OVERRIDE` is only assigned by `setLogger()`.
+        let target = unsafe { OVERRIDE };
+        match target {
+            Some(f) => unsafe { f(n, data) },
+            None => {
+                // SAFETY: the caller promises `n` readable bytes.
+                let bytes = unsafe { core::slice::from_raw_parts(data as *const u8, n as usize) };
+                SINK.write(bytes);
+            }
+        }
+    }
+
+    /// `Logger(const char *fmt, ...)`.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger(fmt: *const c_char, args: ...) {
+        if fmt.is_null() {
+            return;
+        }
+        // SAFETY: `fmt` is a C string; the C++ code reads `fmt[0]` unconditionally.
+        if unsafe { *fmt } == 0 {
+            return;
+        }
+        let _guard = LOGGER_MUTEX.lock();
+        let line = LOGGER_LINE.as_mut_ptr();
+        unsafe {
+            format_line(line, fmt, args);
+            Logger_chars(line_len(line), line as *const c_char);
+        }
+    }
+
+    /// `int Logger_C(const char *fmt, ...)`; always returns 0, like the C++ one.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn Logger_C(fmt: *const c_char, args: ...) -> c_int {
+        if fmt.is_null() {
+            return 0;
+        }
+        // No lock around the formatting: the C++ `Logger_C` has none either (its
+        // buffer is separate from `Logger`'s, and `Logger_chars` locks below).
+        let line = LOGGER_C_LINE.as_mut_ptr();
+        unsafe {
+            format_line(line, fmt, args);
+            Logger_chars(line_len(line), line as *const c_char);
+        }
+        0
+    }
+
+    /// Install (or with `None`, remove) the output override.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn setLogger(f: LoggerFn) {
+        // SAFETY: single word store, and the reader runs from task context; the C++
+        // `setLogger()` is equally unsynchronised.
+        unsafe { OVERRIDE = f };
+    }
+
+    /// The logger's mutex needs no initialisation: `LOGGER_MUTEX` is a `.bss` object
+    /// that creates its kernel object on first use, like the C++ `lnMutex` it
+    /// replaces.  Kept as a symbol because `ln_esp_sysinit.cpp` calls it.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn LoggerInitMutex() {}
+
+    /// Set the debug UART up.  The C++ version allocates a
+    /// `lnSerialBpTxOnlyBufferedDma` on the heap and calls `init()`/`setSpeed()`;
+    /// here the sink already lives in `.bss` (`SINK`) and `init()` is idempotent.
+    #[unsafe(no_mangle)]
+    pub unsafe extern "C" fn LoggerInit() {
+        // SAFETY: plain calls, no invariants to uphold.
+        unsafe {
+            LoggerInitMutex();
+            SINK.init(BAUDRATE);
+        }
+    }
+
+    /// Last-resort output for a crash report: C++
+    /// `serial0->init(); serial0->setSpeed(115200); serial0->rawWrite(strlen(st), st)`.
+    /// `raw_write` is polled (no interrupt, no DMA), so it works whatever state the
+    /// system is in.
     #[unsafe(no_mangle)]
     pub unsafe extern "C" fn Logger_crash(st: *const c_char) {
         if st.is_null() {

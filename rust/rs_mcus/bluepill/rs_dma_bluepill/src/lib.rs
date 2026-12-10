@@ -1,18 +1,17 @@
 #![allow(unused_variables, unused_imports, unused_parens)]
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
-
 #![no_std]
 
 pub mod registers;
 pub mod shim;
 pub use shim::*;
 
-use registers::*;
-use rs_rcu_bluepill::{Peripheral, enable};
-use rs_rtos::BinarySemaphore;
 use core::ptr::{null_mut, read_volatile, write_volatile};
 use core::sync::atomic::{AtomicPtr, AtomicU8, Ordering};
+use registers::*;
 use rs_mcu_traits::dma as hal;
+use rs_rcu_bluepill::{Peripheral, enable};
+use rs_rtos::BinarySemaphore;
 
 /// In-use channel bitmasks for DMA engines:
 /// - Index 0: DMA0 (bits 0..6 for channels 0..6)
@@ -31,7 +30,10 @@ unsafe extern "C" fn dma_sem_trampoline(half: bool, cookie: *mut core::ffi::c_vo
     }
 }
 
-unsafe extern "C" fn dma_handler_trampoline<H: DmaTransferHandler>(half: bool, cookie: *mut core::ffi::c_void) {
+unsafe extern "C" fn dma_handler_trampoline<H: DmaTransferHandler>(
+    half: bool,
+    cookie: *mut core::ffi::c_void,
+) {
     if !cookie.is_null() {
         let handler = unsafe { &*(cookie as *const H) };
         if half {
@@ -162,7 +164,10 @@ impl DmaChannel {
             DmaEngine::Dma0 => enable(Peripheral::Dma0),
             DmaEngine::Dma1 => enable(Peripheral::Dma1),
         }
-        Self { engine, channel_idx }
+        Self {
+            engine,
+            channel_idx,
+        }
     }
 
     /// Check whether a specific DMA channel is currently in use.
@@ -174,7 +179,7 @@ impl DmaChannel {
         let mask = 1u8 << channel_idx;
         (DMA_CHANNELS_IN_USE[engine_idx].load(Ordering::SeqCst) & mask) != 0
     }
-    
+
     fn regs(&self) -> *mut DmaRegisters {
         match self.engine {
             DmaEngine::Dma0 => DmaRegisters::dma0_ptr(),
@@ -215,8 +220,22 @@ impl DmaChannel {
         detach_raw_callback(self.engine as i32, self.channel_idx as i32);
     }
 
-    pub fn begin_tx_transfer(&mut self, peripheral_addr: u32, memory_addr: u32, length: u32, src_16bit: bool, dst_16bit: bool) {
-        self.begin_tx(peripheral_addr, memory_addr, length, src_16bit, dst_16bit, true);
+    pub fn begin_tx_transfer(
+        &mut self,
+        peripheral_addr: u32,
+        memory_addr: u32,
+        length: u32,
+        src_16bit: bool,
+        dst_16bit: bool,
+    ) {
+        self.begin_tx(
+            peripheral_addr,
+            memory_addr,
+            length,
+            src_16bit,
+            dst_16bit,
+            true,
+        );
     }
 
     pub fn begin_tx_transfer_width(
@@ -247,7 +266,14 @@ impl DmaChannel {
         length: u32,
         word_16bit: bool,
     ) {
-        self.begin_tx(peripheral_addr, memory_addr, length, word_16bit, word_16bit, false);
+        self.begin_tx(
+            peripheral_addr,
+            memory_addr,
+            length,
+            word_16bit,
+            word_16bit,
+            false,
+        );
     }
 
     /// Configure and start a memory-to-peripheral transfer.
@@ -262,9 +288,24 @@ impl DmaChannel {
         dst_16bit: bool,
         memory_increment: bool,
     ) {
-        let msize = if src_16bit { DMA_CCR_MSIZE_16BIT } else { DMA_CCR_MSIZE_8BIT };
-        let psize = if dst_16bit { DMA_CCR_PSIZE_16BIT } else { DMA_CCR_PSIZE_8BIT };
-        self.begin_tx_full(peripheral_addr, memory_addr, length, msize, psize, memory_increment);
+        let msize = if src_16bit {
+            DMA_CCR_MSIZE_16BIT
+        } else {
+            DMA_CCR_MSIZE_8BIT
+        };
+        let psize = if dst_16bit {
+            DMA_CCR_PSIZE_16BIT
+        } else {
+            DMA_CCR_PSIZE_8BIT
+        };
+        self.begin_tx_full(
+            peripheral_addr,
+            memory_addr,
+            length,
+            msize,
+            psize,
+            memory_increment,
+        );
     }
 
     fn begin_tx_full(
@@ -332,8 +373,16 @@ impl DmaChannel {
         src_16bit: bool,
         dst_16bit: bool,
     ) {
-        let psize = if src_16bit { DMA_CCR_PSIZE_16BIT } else { DMA_CCR_PSIZE_8BIT };
-        let msize = if dst_16bit { DMA_CCR_MSIZE_16BIT } else { DMA_CCR_MSIZE_8BIT };
+        let psize = if src_16bit {
+            DMA_CCR_PSIZE_16BIT
+        } else {
+            DMA_CCR_PSIZE_8BIT
+        };
+        let msize = if dst_16bit {
+            DMA_CCR_MSIZE_16BIT
+        } else {
+            DMA_CCR_MSIZE_8BIT
+        };
         self.begin_rx_full(peripheral_addr, memory_addr, length, psize, msize);
     }
 
@@ -383,29 +432,42 @@ impl DmaChannel {
         let regs = self.regs();
         unsafe {
             let ch_regs = core::ptr::addr_of_mut!((*regs).channels[self.channel_idx]);
-            
+
             // 1. Disable channel before configuring
             let mut ccr = rs_mcu_traits::reg_read!(ch_regs, ccr);
             ccr &= !DMA_CCR_EN;
             rs_mcu_traits::reg_write!(ch_regs, ccr, ccr);
-            
+
             // 2. Clear interrupt flags for this channel in IFCR
             let shift = (self.channel_idx as u32) * DMA_FLAGS_PER_CHANNEL;
             rs_mcu_traits::reg_write!(regs, ifcr, DMA_CHANNEL_CLEAR_ALL << shift);
-            
+
             // 3. Set Peripheral and Memory addresses
             rs_mcu_traits::reg_write!(ch_regs, cpar, peripheral_addr);
             rs_mcu_traits::reg_write!(ch_regs, cmar, memory_addr);
-            
+
             // 4. Set Length
             rs_mcu_traits::reg_write!(ch_regs, cndtr, length);
-            
+
             // 5. Configure CCR: Circular mode, Memory increment, DIR=MemToPeriph, High Priority, TCIE + HTIE
-            ccr = DMA_CCR_DIR_MEM2PERIPH | DMA_CCR_CIRC | DMA_CCR_MINC | DMA_CCR_PL_HIGH | DMA_CCR_TCIE | DMA_CCR_HTIE;
-            
-            if src_16bit { ccr |= DMA_CCR_MSIZE_16BIT; } else { ccr |= DMA_CCR_MSIZE_8BIT; }
-            if dst_16bit { ccr |= DMA_CCR_PSIZE_16BIT; } else { ccr |= DMA_CCR_PSIZE_8BIT; }
-            
+            ccr = DMA_CCR_DIR_MEM2PERIPH
+                | DMA_CCR_CIRC
+                | DMA_CCR_MINC
+                | DMA_CCR_PL_HIGH
+                | DMA_CCR_TCIE
+                | DMA_CCR_HTIE;
+
+            if src_16bit {
+                ccr |= DMA_CCR_MSIZE_16BIT;
+            } else {
+                ccr |= DMA_CCR_MSIZE_8BIT;
+            }
+            if dst_16bit {
+                ccr |= DMA_CCR_PSIZE_16BIT;
+            } else {
+                ccr |= DMA_CCR_PSIZE_8BIT;
+            }
+
             // Enable channel
             ccr |= DMA_CCR_EN;
             rs_mcu_traits::reg_write!(ch_regs, ccr, ccr);
@@ -444,15 +506,23 @@ impl DmaChannel {
             // 5. Configure CCR: Circular mode, Memory increment, DIR=PeriphToMem, High Priority, TCIE + HTIE
             ccr = DMA_CCR_CIRC | DMA_CCR_MINC | DMA_CCR_PL_HIGH | DMA_CCR_TCIE | DMA_CCR_HTIE;
 
-            if src_16bit { ccr |= DMA_CCR_PSIZE_16BIT; } else { ccr |= DMA_CCR_PSIZE_8BIT; }
-            if dst_16bit { ccr |= DMA_CCR_MSIZE_16BIT; } else { ccr |= DMA_CCR_MSIZE_8BIT; }
+            if src_16bit {
+                ccr |= DMA_CCR_PSIZE_16BIT;
+            } else {
+                ccr |= DMA_CCR_PSIZE_8BIT;
+            }
+            if dst_16bit {
+                ccr |= DMA_CCR_MSIZE_16BIT;
+            } else {
+                ccr |= DMA_CCR_MSIZE_8BIT;
+            }
 
             // Enable channel
             ccr |= DMA_CCR_EN;
             rs_mcu_traits::reg_write!(ch_regs, ccr, ccr);
         }
     }
-    
+
     pub fn end_transfer(&mut self) {
         self.detach_callback();
         let regs = self.regs();
@@ -461,13 +531,13 @@ impl DmaChannel {
             let mut ccr = rs_mcu_traits::reg_read!(ch_regs, ccr);
             ccr &= !DMA_CCR_EN;
             rs_mcu_traits::reg_write!(ch_regs, ccr, ccr);
-            
+
             // Clear interrupt flags
             let shift = (self.channel_idx as u32) * DMA_FLAGS_PER_CHANNEL;
             rs_mcu_traits::reg_write!(regs, ifcr, DMA_CHANNEL_CLEAR_ALL << shift);
         }
     }
-    
+
     pub fn is_transfer_complete(&self) -> bool {
         let regs = self.regs();
         unsafe {
@@ -506,178 +576,182 @@ impl DmaChannel {
     pub fn remaining_transfers(&self) -> u32 {
         let regs = self.regs();
         unsafe {
+            // ---------------------------------------------------------------------------
+            //  The MCU-agnostic DMA contract
+            // ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-//  The MCU-agnostic DMA contract
-// ---------------------------------------------------------------------------
+            use rs_mcu_traits::dma as hal;
+            use rs_mcu_traits::handler::HandlerTable;
 
-use rs_mcu_traits::dma as hal;
-use rs_mcu_traits::handler::HandlerTable;
+            use core::ffi::c_void;
 
-use core::ffi::c_void;
+            /// DMA0 has 7 channels, DMA1 has 5: 12 handles in total, numbered
+            /// `engine * 7 + channel`.
+            const DMA0_CHANNELS: usize = 7;
+            const DMA1_CHANNELS: usize = 5;
+            const CONTROLLER_CHANNELS: usize = DMA0_CHANNELS + DMA1_CHANNELS;
 
-/// DMA0 has 7 channels, DMA1 has 5: 12 handles in total, numbered
-/// `engine * 7 + channel`.
-const DMA0_CHANNELS: usize = 7;
-const DMA1_CHANNELS: usize = 5;
-const CONTROLLER_CHANNELS: usize = DMA0_CHANNELS + DMA1_CHANNELS;
+            /// One handler slot per handle.
+            static HANDLERS: HandlerTable<dyn hal::DmaHandler, CONTROLLER_CHANNELS> =
+                HandlerTable::new();
 
-/// One handler slot per handle.
-static HANDLERS: HandlerTable<dyn hal::DmaHandler, CONTROLLER_CHANNELS> = HandlerTable::new();
-
-/// Second step of the completion hand-off: the channel callback is a raw `extern
-/// "C"` function, so the typed handler is looked up by handle (the cookie). The
-/// `half` flag is the GD32 half-transfer flag, which this contract does not use.
-unsafe extern "C" fn completion_trampoline(_half: bool, cookie: *mut c_void) {
-    // SAFETY: the handler was installed before the transfer was started, and the
-    // interrupt is the only reader.
-    if let Some(handler) = unsafe { HANDLERS.isr_get(cookie as usize) } {
-        handler.on_complete();
-    }
-}
-
-/// The GD32 DMA controller: it owns the channels it hands out.
-pub struct Controller {
-    channels: [Option<DmaChannel>; CONTROLLER_CHANNELS],
-    /// Completion semaphores, one per handle.
-    done: [BinarySemaphore; CONTROLLER_CHANNELS],
-}
-
-impl Controller {
-    /// An empty controller, usable in a `static`.
-    pub const fn new() -> Self {
-        Self {
-            channels: [const { None }; CONTROLLER_CHANNELS],
-            done: [const { BinarySemaphore::new() }; CONTROLLER_CHANNELS],
-        }
-    }
-
-    /// The `(engine, index)` of a handle, or `None` when it names no channel.
-    fn split(handle: u8) -> Option<(DmaEngine, usize)> {
-        let handle = handle as usize;
-        let (engine, index) = (handle / DMA0_CHANNELS, handle % DMA0_CHANNELS);
-        match engine {
-            0 if index < DMA0_CHANNELS => Some((DmaEngine::Dma0, index)),
-            1 if index < DMA1_CHANNELS => Some((DmaEngine::Dma1, index)),
-            _ => None,
-        }
-    }
-}
-
-impl Default for Controller {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl hal::Dma for Controller {
-    type Channel = u8;
-
-    fn claim(&mut self) -> rs_mcu_traits::Result<u8> {
-        for (handle, slot) in self.channels.iter_mut().enumerate() {
-            if slot.is_some() {
-                continue;
+            /// Second step of the completion hand-off: the channel callback is a raw `extern
+            /// "C"` function, so the typed handler is looked up by handle (the cookie). The
+            /// `half` flag is the GD32 half-transfer flag, which this contract does not use.
+            unsafe extern "C" fn completion_trampoline(_half: bool, cookie: *mut c_void) {
+                // SAFETY: the handler was installed before the transfer was started, and the
+                // interrupt is the only reader.
+                if let Some(handler) = unsafe { HANDLERS.isr_get(cookie as usize) } {
+                    handler.on_complete();
+                }
             }
-            let Some((engine, index)) = Self::split(handle as u8) else {
-                continue;
-            };
-            if DmaChannel::is_channel_in_use(engine, index) {
-                continue;
+
+            /// The GD32 DMA controller: it owns the channels it hands out.
+            pub struct Controller {
+                channels: [Option<DmaChannel>; CONTROLLER_CHANNELS],
+                /// Completion semaphores, one per handle.
+                done: [BinarySemaphore; CONTROLLER_CHANNELS],
             }
-            *slot = Some(DmaChannel::new(engine, index));
-            return Ok(handle as u8);
-        }
-        Err(rs_mcu_traits::Error::Busy)
-    }
 
-    fn release(&mut self, channel: u8) {
-        if let Some(slot) = self.channels.get_mut(channel as usize) {
-            if let Some(dma) = slot.as_mut() {
-                dma.end_transfer();
-                dma.detach_callback();
+            impl Controller {
+                /// An empty controller, usable in a `static`.
+                pub const fn new() -> Self {
+                    Self {
+                        channels: [const { None }; CONTROLLER_CHANNELS],
+                        done: [const { BinarySemaphore::new() }; CONTROLLER_CHANNELS],
+                    }
+                }
+
+                /// The `(engine, index)` of a handle, or `None` when it names no channel.
+                fn split(handle: u8) -> Option<(DmaEngine, usize)> {
+                    let handle = handle as usize;
+                    let (engine, index) = (handle / DMA0_CHANNELS, handle % DMA0_CHANNELS);
+                    match engine {
+                        0 if index < DMA0_CHANNELS => Some((DmaEngine::Dma0, index)),
+                        1 if index < DMA1_CHANNELS => Some((DmaEngine::Dma1, index)),
+                        _ => None,
+                    }
+                }
             }
-            *slot = None;
-        }
-    }
 
-    fn start_write(
-        &mut self,
-        channel: u8,
-        buffer: &[u8],
-        peripheral_address: u32,
-        width: hal::TransferWidth,
-        _request: Option<u32>,
-    ) -> rs_mcu_traits::Result<()> {
-        let count = hal::elements(buffer, width) as u32;
-        if count == 0 {
-            return Err(rs_mcu_traits::Error::BufferTooSmall);
-        }
-        let index = channel as usize;
-        let (channels, done) = (&mut self.channels, &self.done);
-        let Some(dma) = channels.get_mut(index).and_then(Option::as_mut) else {
-            return Err(rs_mcu_traits::Error::InvalidConfig);
-        };
-        done[index].try_take();
-        dma.attach_completion_semaphore(&done[index]);
-        // The GD32 channel is paced by its peripheral (no DREQ selection): the
-        // request number of the trait is a no-op here.
-        dma.begin_tx_transfer_width(
-            peripheral_address,
-            buffer.as_ptr() as u32,
-            count,
-            width,
-        );
-        Ok(())
-    }
+            impl Default for Controller {
+                fn default() -> Self {
+                    Self::new()
+                }
+            }
 
-    fn start_read(
-        &mut self,
-        channel: u8,
-        buffer: &mut [u8],
-        peripheral_address: u32,
-        width: hal::TransferWidth,
-        _request: Option<u32>,
-    ) -> rs_mcu_traits::Result<()> {
-        let count = hal::elements(buffer, width) as u32;
-        if count == 0 {
-            return Err(rs_mcu_traits::Error::BufferTooSmall);
-        }
-        let index = channel as usize;
-        let (channels, done) = (&mut self.channels, &self.done);
-        let Some(dma) = channels.get_mut(index).and_then(Option::as_mut) else {
-            return Err(rs_mcu_traits::Error::InvalidConfig);
-        };
-        done[index].try_take();
-        dma.attach_completion_semaphore(&done[index]);
-        dma.begin_rx_transfer_width(
-            peripheral_address,
-            buffer.as_mut_ptr() as u32,
-            count,
-            width,
-        );
-        Ok(())
-    }
+            impl hal::Dma for Controller {
+                type Channel = u8;
 
-    fn wait(&mut self, channel: u8, timeout_ms: u32) -> rs_mcu_traits::Result<()> {
-        match self.done.get(channel as usize) {
-            Some(semaphore) if semaphore.take_timeout(timeout_ms) => Ok(()),
-            Some(_) => Err(rs_mcu_traits::Error::Timeout),
-            None => Err(rs_mcu_traits::Error::InvalidConfig),
-        }
-    }
+                fn claim(&mut self) -> rs_mcu_traits::Result<u8> {
+                    for (handle, slot) in self.channels.iter_mut().enumerate() {
+                        if slot.is_some() {
+                            continue;
+                        }
+                        let Some((engine, index)) = Self::split(handle as u8) else {
+                            continue;
+                        };
+                        if DmaChannel::is_channel_in_use(engine, index) {
+                            continue;
+                        }
+                        *slot = Some(DmaChannel::new(engine, index));
+                        return Ok(handle as u8);
+                    }
+                    Err(rs_mcu_traits::Error::Busy)
+                }
 
-    fn set_handler(&mut self, channel: u8, handler: Option<&'static dyn hal::DmaHandler>) {
-        let index = channel as usize;
-        HANDLERS.set(index, handler);
-        let Some(dma) = self.channels.get_mut(index).and_then(Option::as_mut) else {
-            return;
-        };
-        match handler {
-            Some(_) => dma.attach_callback(completion_trampoline, index as *mut c_void),
-            None => dma.detach_callback(),
-        }
-    }
-}
+                fn release(&mut self, channel: u8) {
+                    if let Some(slot) = self.channels.get_mut(channel as usize) {
+                        if let Some(dma) = slot.as_mut() {
+                            dma.end_transfer();
+                            dma.detach_callback();
+                        }
+                        *slot = None;
+                    }
+                }
+
+                fn start_write(
+                    &mut self,
+                    channel: u8,
+                    buffer: &[u8],
+                    peripheral_address: u32,
+                    width: hal::TransferWidth,
+                    _request: Option<u32>,
+                ) -> rs_mcu_traits::Result<()> {
+                    let count = hal::elements(buffer, width) as u32;
+                    if count == 0 {
+                        return Err(rs_mcu_traits::Error::BufferTooSmall);
+                    }
+                    let index = channel as usize;
+                    let (channels, done) = (&mut self.channels, &self.done);
+                    let Some(dma) = channels.get_mut(index).and_then(Option::as_mut) else {
+                        return Err(rs_mcu_traits::Error::InvalidConfig);
+                    };
+                    done[index].try_take();
+                    dma.attach_completion_semaphore(&done[index]);
+                    // The GD32 channel is paced by its peripheral (no DREQ selection): the
+                    // request number of the trait is a no-op here.
+                    dma.begin_tx_transfer_width(
+                        peripheral_address,
+                        buffer.as_ptr() as u32,
+                        count,
+                        width,
+                    );
+                    Ok(())
+                }
+
+                fn start_read(
+                    &mut self,
+                    channel: u8,
+                    buffer: &mut [u8],
+                    peripheral_address: u32,
+                    width: hal::TransferWidth,
+                    _request: Option<u32>,
+                ) -> rs_mcu_traits::Result<()> {
+                    let count = hal::elements(buffer, width) as u32;
+                    if count == 0 {
+                        return Err(rs_mcu_traits::Error::BufferTooSmall);
+                    }
+                    let index = channel as usize;
+                    let (channels, done) = (&mut self.channels, &self.done);
+                    let Some(dma) = channels.get_mut(index).and_then(Option::as_mut) else {
+                        return Err(rs_mcu_traits::Error::InvalidConfig);
+                    };
+                    done[index].try_take();
+                    dma.attach_completion_semaphore(&done[index]);
+                    dma.begin_rx_transfer_width(
+                        peripheral_address,
+                        buffer.as_mut_ptr() as u32,
+                        count,
+                        width,
+                    );
+                    Ok(())
+                }
+
+                fn wait(&mut self, channel: u8, timeout_ms: u32) -> rs_mcu_traits::Result<()> {
+                    match self.done.get(channel as usize) {
+                        Some(semaphore) if semaphore.take_timeout(timeout_ms) => Ok(()),
+                        Some(_) => Err(rs_mcu_traits::Error::Timeout),
+                        None => Err(rs_mcu_traits::Error::InvalidConfig),
+                    }
+                }
+
+                fn set_handler(
+                    &mut self,
+                    channel: u8,
+                    handler: Option<&'static dyn hal::DmaHandler>,
+                ) {
+                    let index = channel as usize;
+                    HANDLERS.set(index, handler);
+                    let Some(dma) = self.channels.get_mut(index).and_then(Option::as_mut) else {
+                        return;
+                    };
+                    match handler {
+                        Some(_) => dma.attach_callback(completion_trampoline, index as *mut c_void),
+                        None => dma.detach_callback(),
+                    }
+                }
+            }
 
             let ch_regs = &(*regs).channels[self.channel_idx];
             read_volatile(&ch_regs.cndtr)
@@ -725,4 +799,3 @@ mod tests {
         let _ch = DmaChannel::new(DmaEngine::Dma0, 7);
     }
 }
-

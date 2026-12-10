@@ -143,11 +143,7 @@ impl adc::ScanAdc for TimingAdcWrapped {
         }
         let per_channel = (count / per_scan) as u32;
         let ok = unsafe {
-            ln_timing_adc_multi_read(
-                self.raw,
-                per_channel as cty::c_uint,
-                output.as_mut_ptr(),
-            )
+            ln_timing_adc_multi_read(self.raw, per_channel as cty::c_uint, output.as_mut_ptr())
         };
         if ok {
             Ok(count)

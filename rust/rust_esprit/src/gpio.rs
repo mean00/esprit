@@ -85,7 +85,10 @@ pub fn set_spi_pins(pins: &[Pin]) {
         }
     }
 
-    #[cfg(all(not(feature = "rp2xxx"), not(any(feature = "esp32", feature = "wrapped"))))]
+    #[cfg(all(
+        not(feature = "rp2xxx"),
+        not(any(feature = "esp32", feature = "wrapped"))
+    ))]
     {
         for pin in pins {
             // The GD32 alternate function, with the same 50 MHz drive the C++ uses.
@@ -101,4 +104,3 @@ pub fn set_spi_pins(pins: &[Pin]) {
         }
     }
 }
-

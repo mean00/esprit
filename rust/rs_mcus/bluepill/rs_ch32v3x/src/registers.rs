@@ -30,31 +30,31 @@ pub const STK_SR_CNTIF: u32 = 1 << 0;
 /// WCH PFIC interrupt controller register block (`rs_bluepill::PFIC_BASE`, `0xE000_E000`).
 #[repr(C)]
 pub struct PficRegs {
-    pub isr: [u32; 4],        // 0x000
-    _reserved0: [u32; 4],     // 0x010
-    pub ipr: [u32; 4],        // 0x020
-    _reserved1: [u32; 4],     // 0x030
-    pub ithreshold: u32,      // 0x040
-    _reserved2: u32,          // 0x044
-    pub cfgr: u32,            // 0x048
-    pub gisr: u32,            // 0x04C
-    pub vtfidr: [u8; 4],      // 0x050
-    _reserved3: [u32; 3],     // 0x054
-    pub vtfaddr: [u32; 4],    // 0x060
-    _reserved4: [u32; 36],    // 0x070..0x0FC
-    pub ienr: [u32; 4],       // 0x100
-    _reserved5: [u32; 28],    // 0x110..0x17C
-    pub irer: [u32; 4],       // 0x180
-    _reserved6: [u32; 28],    // 0x190..0x1FC
-    pub ipsr: [u32; 4],       // 0x200
-    _reserved7: [u32; 28],    // 0x210..0x27C
-    pub iprr: [u32; 4],       // 0x280
-    _reserved8: [u32; 28],    // 0x290..0x2FC
-    pub iactr: [u32; 4],      // 0x300
-    _reserved9: [u32; 60],    // 0x310..0x3FC
-    pub iprioir: [u32; 64],   // 0x400..0x4FC
-    _reserved10: [u32; 516],  // 0x500..0xD0C
-    pub sctlr: u32,           // 0xD10
+    pub isr: [u32; 4],       // 0x000
+    _reserved0: [u32; 4],    // 0x010
+    pub ipr: [u32; 4],       // 0x020
+    _reserved1: [u32; 4],    // 0x030
+    pub ithreshold: u32,     // 0x040
+    _reserved2: u32,         // 0x044
+    pub cfgr: u32,           // 0x048
+    pub gisr: u32,           // 0x04C
+    pub vtfidr: [u8; 4],     // 0x050
+    _reserved3: [u32; 3],    // 0x054
+    pub vtfaddr: [u32; 4],   // 0x060
+    _reserved4: [u32; 36],   // 0x070..0x0FC
+    pub ienr: [u32; 4],      // 0x100
+    _reserved5: [u32; 28],   // 0x110..0x17C
+    pub irer: [u32; 4],      // 0x180
+    _reserved6: [u32; 28],   // 0x190..0x1FC
+    pub ipsr: [u32; 4],      // 0x200
+    _reserved7: [u32; 28],   // 0x210..0x27C
+    pub iprr: [u32; 4],      // 0x280
+    _reserved8: [u32; 28],   // 0x290..0x2FC
+    pub iactr: [u32; 4],     // 0x300
+    _reserved9: [u32; 60],   // 0x310..0x3FC
+    pub iprioir: [u32; 64],  // 0x400..0x4FC
+    _reserved10: [u32; 516], // 0x500..0xD0C
+    pub sctlr: u32,          // 0xD10
 }
 
 const _: () = assert!(offset_of!(PficRegs, gisr) == 0x04C);

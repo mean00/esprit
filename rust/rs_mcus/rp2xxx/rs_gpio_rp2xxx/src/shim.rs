@@ -33,18 +33,18 @@ pub extern "C" fn ln_pin_mode(pin: i32, mode: u32, _speed_mhz: u32) {
     };
     let n = p.number();
     match mode {
-        0 | 1 => apply_mode(n, PinMode::Input),          // lnFLOATING / lnINPUT_FLOATING
-        2 => apply_mode(n, PinMode::InputPullUp),        // lnINPUT_PULLUP
-        3 => apply_mode(n, PinMode::InputPullDown),      // lnINPUT_PULLDOWN
-        4 => apply_mode(n, PinMode::Output),             // lnOUTPUT
-        5 => apply_mode(n, PinMode::OutputOpenDrain),    // lnOUTPUT_OPEN_DRAIN
-        6 => apply_mode(n, PinMode::AlternatePushPull),  // lnALTERNATE_PP
+        0 | 1 => apply_mode(n, PinMode::Input), // lnFLOATING / lnINPUT_FLOATING
+        2 => apply_mode(n, PinMode::InputPullUp), // lnINPUT_PULLUP
+        3 => apply_mode(n, PinMode::InputPullDown), // lnINPUT_PULLDOWN
+        4 => apply_mode(n, PinMode::Output),    // lnOUTPUT
+        5 => apply_mode(n, PinMode::OutputOpenDrain), // lnOUTPUT_OPEN_DRAIN
+        6 => apply_mode(n, PinMode::AlternatePushPull), // lnALTERNATE_PP
         7 => apply_mode(n, PinMode::AlternateOpenDrain), // lnALTERNATE_OD
         8 => {
             write_pad(n, PAD_OUTPUT);
             write_ctrl(n, FUNCSEL_PWM0, GPIO_CTRL_OE_NORMAL);
         } // lnPWM
-        9 | 10 => apply_mode(n, PinMode::Analog),        // lnADC_MODE / lnDAC_MODE
+        9 | 10 => apply_mode(n, PinMode::Analog), // lnADC_MODE / lnDAC_MODE
         11 => {
             write_pad(n, PAD_OUTPUT);
             write_ctrl(n, FUNCSEL_UART0, GPIO_CTRL_OE_NORMAL);

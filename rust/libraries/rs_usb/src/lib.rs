@@ -16,9 +16,9 @@ pub mod budget;
 pub use rs_tinyusb::cdc::{Cdc, CdcEvent, CdcEventHandler, CdcPort, LineState, UsbError};
 #[cfg(feature = "usb_stack")]
 pub use rs_tinyusb::stack::{
+    Descriptors, EventHandler, USB_CONNECT, USB_DISCONNECT, USB_RESUME, USB_SUSPEND,
     rn_usb_is_mounted, rn_usb_is_ready, rn_usb_is_suspended, rn_usb_last_event, rn_usb_stack_init,
-    rn_usb_stack_set_event_handler, rn_usb_stack_start, rn_usb_stack_stop, Descriptors, EventHandler,
-    USB_CONNECT, USB_DISCONNECT, USB_RESUME, USB_SUSPEND,
+    rn_usb_stack_set_event_handler, rn_usb_stack_start, rn_usb_stack_stop,
 };
 
 /// How many CDC-ACM interfaces this build asks for (CMake `LN_USB_NB_CDC`).
@@ -59,7 +59,10 @@ impl<const N: usize, const MAX_EP: usize> CdcAcmDevice<N, MAX_EP> {
     /// # Panics
     /// At compile time if `ITF` is outside the device's interface count.
     pub const fn port<const ITF: u8>(&self) -> CdcPort<ITF> {
-        assert!((ITF as usize) < N, "rs_usb: interface above the device's CDC count");
+        assert!(
+            (ITF as usize) < N,
+            "rs_usb: interface above the device's CDC count"
+        );
         CdcPort::<ITF>::new()
     }
 }

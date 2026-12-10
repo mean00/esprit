@@ -2,9 +2,9 @@
 
 use crate::prelude::*;
 use crate::rn_debug_c;
-use ufmt::uWrite;
 use core::result::Result;
 use core::result::Result::Ok;
+use ufmt::uWrite;
 
 /// A `ufmt` writer that sends formatted output through the C `Logger_chars`
 /// function (which typically routes to UART / RTT / semihosting).
@@ -49,8 +49,7 @@ macro_rules! logger {
 #[macro_export]
 macro_rules! logger_init {
     () => {
-        use $crate::LoggerWriter;
         use ::ufmt::uwrite;
+        use $crate::LoggerWriter;
     };
 }
-

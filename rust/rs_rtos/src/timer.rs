@@ -390,4 +390,3 @@ impl<C: 'static> PeriodicTimer<C> {
         &self.slot.identity.cookie
     }
 }
-

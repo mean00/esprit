@@ -10,10 +10,10 @@ use crate::timer::Timer;
 use core::ffi::c_void;
 use core::ptr::{null_mut, read_volatile, write_volatile};
 use core::sync::atomic::{AtomicPtr, Ordering};
+use rs_mcu_traits::Result as HalResult;
 use rs_mcu_traits::handler::HandlerTable;
 use rs_mcu_traits::timer;
-use rs_mcu_traits::Result as HalResult;
-use rs_rcu_bluepill::{get_clock, Peripheral};
+use rs_rcu_bluepill::{Peripheral, get_clock};
 
 /// C-style timer interrupt handler callback function pointer.
 pub type DelayTimerCallback = Option<unsafe extern "C" fn(cookie: *mut c_void)>;
@@ -141,7 +141,9 @@ impl DelayTimer {
         } else {
             // Fallback for multi-minute delays (> 44.7 s at 96 MHz): 1 ms prescaled ticks.
             let psc = (clock * 1_000).saturating_sub(1).min(TIMER_PRESCALER_MASK);
-            let car = (us / 1_000).saturating_sub(1).clamp(1, TIMER_PRESCALER_MASK);
+            let car = (us / 1_000)
+                .saturating_sub(1)
+                .clamp(1, TIMER_PRESCALER_MASK);
             (psc, car)
         };
 

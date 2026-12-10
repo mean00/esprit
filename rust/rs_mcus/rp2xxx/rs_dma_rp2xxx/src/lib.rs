@@ -218,7 +218,9 @@ impl DmaChannel {
     #[inline(always)]
     pub fn is_busy(&self) -> bool {
         unsafe {
-            (core::ptr::read_volatile(core::ptr::addr_of!((*self.regs()).ctrl_trig)) & DMA_CTRL_BUSY) != 0
+            (core::ptr::read_volatile(core::ptr::addr_of!((*self.regs()).ctrl_trig))
+                & DMA_CTRL_BUSY)
+                != 0
         }
     }
 
@@ -234,9 +236,7 @@ impl DmaChannel {
             let mask = 1u32 << self.channel_idx;
             rs_mcu_traits::reg_write!(dma, chan_abort, mask);
             // Bounded: `wait_busy` right after reports whether it stopped.
-            let _ = wait_until(|| {
-                (rs_mcu_traits::reg_read!(dma, chan_abort) & mask) == 0
-            });
+            let _ = wait_until(|| (rs_mcu_traits::reg_read!(dma, chan_abort) & mask) == 0);
         }
         self.wait_busy();
     }
@@ -263,14 +263,21 @@ impl DmaChannel {
     ///
     /// The slot is published before the interrupt is enabled, so an interrupt
     /// that fires early sees the callback (or none), never half of it.
-    pub fn attach_callback(&mut self, cb: unsafe extern "C" fn(cookie: *mut c_void), cookie: *mut c_void) {
+    pub fn attach_callback(
+        &mut self,
+        cb: unsafe extern "C" fn(cookie: *mut c_void),
+        cookie: *mut c_void,
+    ) {
         publish(self.channel_idx, cb, cookie);
         self.enable_interrupt();
     }
 
     /// Attach a FreeRTOS BinarySemaphore to be signalled when the transfer completes.
     pub fn attach_completion_semaphore(&mut self, sem: &BinarySemaphore) {
-        self.attach_callback(sem_give_trampoline, sem as *const BinarySemaphore as *mut c_void);
+        self.attach_callback(
+            sem_give_trampoline,
+            sem as *const BinarySemaphore as *mut c_void,
+        );
     }
 
     /// Detach any attached callback and disable channel interrupts.
@@ -280,7 +287,13 @@ impl DmaChannel {
     }
 
     /// Configure a memory-to-peripheral (TX) transfer.
-    pub fn configure_tx(&mut self, src: *const u8, dst_addr: u32, count: u32, cfg: DmaTransferConfig) {
+    pub fn configure_tx(
+        &mut self,
+        src: *const u8,
+        dst_addr: u32,
+        count: u32,
+        cfg: DmaTransferConfig,
+    ) {
         let mut ctrl: u32 = DMA_CTRL_EN
             | ((cfg.width as u32) << DMA_CTRL_DATA_SIZE_SHIFT)
             | (cfg.treq << DMA_CTRL_TREQ_SHIFT)
@@ -304,7 +317,13 @@ impl DmaChannel {
     }
 
     /// Configure a peripheral-to-memory (RX) transfer.
-    pub fn configure_rx(&mut self, src_addr: u32, dst: *mut u8, count: u32, cfg: DmaTransferConfig) {
+    pub fn configure_rx(
+        &mut self,
+        src_addr: u32,
+        dst: *mut u8,
+        count: u32,
+        cfg: DmaTransferConfig,
+    ) {
         let mut ctrl: u32 = DMA_CTRL_EN
             | ((cfg.width as u32) << DMA_CTRL_DATA_SIZE_SHIFT)
             | (cfg.treq << DMA_CTRL_TREQ_SHIFT)
@@ -694,4 +713,3 @@ impl hal::Dma for Controller {
         }
     }
 }
-

@@ -15,10 +15,10 @@
 
 // --- Shared addresses ----------------------------------------------------------
 
-/// Base of the DMA block (same on both chips).
-pub use rs_rp2xxx::common::DMA_BASE;
 /// `RESETS` block, selected per chip by `rs_rp2xxx`'s root re-export.
 pub use rs_rp2xxx::RESETS_BASE;
+/// Base of the DMA block (same on both chips).
+pub use rs_rp2xxx::common::DMA_BASE;
 
 // --- Subsystem reset registers (RP2040 §2.14, RP2350 §7.5) --------------------
 

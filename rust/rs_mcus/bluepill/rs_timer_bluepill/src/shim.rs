@@ -1,9 +1,9 @@
-use crate::*;
 use crate::registers::*;
-use rs_gpio_bluepill::lnPin;
-use rs_rcu_bluepill::{Peripheral, enable};
+use crate::*;
 use core::ffi::c_void;
 use core::ptr::{read_volatile, write_volatile};
+use rs_gpio_bluepill::lnPin;
+use rs_rcu_bluepill::{Peripheral, enable};
 
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -13,14 +13,18 @@ pub struct ln_timer_c {
 
 #[inline(always)]
 pub fn pack_handle(timer: u32, channel: u32) -> *mut ln_timer_c {
-    let packed = (timer & TIMER_HANDLE_MASK) | ((channel & TIMER_HANDLE_MASK) << TIMER_HANDLE_CHANNEL_SHIFT);
+    let packed =
+        (timer & TIMER_HANDLE_MASK) | ((channel & TIMER_HANDLE_MASK) << TIMER_HANDLE_CHANNEL_SHIFT);
     packed as *mut ln_timer_c
 }
 
 #[inline(always)]
 pub fn unpack_handle(handle: *mut ln_timer_c) -> (u32, u32) {
     let packed = handle as usize as u32;
-    (packed & TIMER_HANDLE_MASK, (packed >> TIMER_HANDLE_CHANNEL_SHIFT) & TIMER_HANDLE_MASK)
+    (
+        packed & TIMER_HANDLE_MASK,
+        (packed >> TIMER_HANDLE_CHANNEL_SHIFT) & TIMER_HANDLE_MASK,
+    )
 }
 
 pub fn ln_timer_create_from_pin(_pin: lnPin) -> *mut ln_timer_c {

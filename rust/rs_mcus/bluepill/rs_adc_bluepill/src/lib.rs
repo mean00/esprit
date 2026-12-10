@@ -1,20 +1,19 @@
 #![allow(unused_variables, unused_imports, unused_parens)]
 #![allow(non_camel_case_types, non_snake_case, dead_code)]
-
 #![no_std]
 
 pub mod registers;
 
+use core::ffi::c_void;
+use core::ptr::{read_volatile, write_volatile};
 use registers::*;
-use rs_gpio_bluepill::Pin;
 use rs_dma_bluepill::DmaChannel;
-use rs_rcu_bluepill::{Peripheral, enable, get_clock};
-use rs_rtos::BinarySemaphore;
+use rs_gpio_bluepill::Pin;
 use rs_mcu_traits::adc;
 use rs_mcu_traits::handler::HandlerTable;
 use rs_mcu_traits::{Error, Result};
-use core::ptr::{read_volatile, write_volatile};
-use core::ffi::c_void;
+use rs_rcu_bluepill::{Peripheral, enable, get_clock};
+use rs_rtos::BinarySemaphore;
 
 /// Channels a scan sequence can hold (the GD32 sequence registers take 16).
 const MAX_SCAN_SOURCES: usize = 16;
@@ -158,7 +157,9 @@ impl TimingAdc {
     ) -> bool {
         self.multi_read(nb_sample_per_channel, output);
         if let Some(callback) = cb {
-            unsafe { callback(ctx); }
+            unsafe {
+                callback(ctx);
+            }
         }
         true
     }

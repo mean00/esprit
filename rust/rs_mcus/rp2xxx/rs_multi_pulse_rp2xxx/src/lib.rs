@@ -50,4 +50,3 @@ impl rs_mcu_traits::pwm::Pwm for Pwm {
 
     fn set_handler(&mut self, _handler: Option<&'static dyn rs_mcu_traits::pwm::PwmHandler>) {}
 }
-

@@ -9,8 +9,8 @@ use core::ptr::{read_volatile, write_volatile};
 use crate::registers::{
     CH32_SYSCR_HWSTKEN, CH32_SYSCR_HWSTKOVEN, CH32_SYSCR_INESTEN, CH32_SYSCR_MPTCFG_2NESTED,
     DEFAULT_PRIO, LN_IRQ_SW, LN_IRQ_SYSTICK, LN_RISCV_FPU_MODE_1, MTVEC_VECTORED_MODE,
-    PFIC_GISR_NESTSTA_SHIFT, PFIC_SCTLR_SYSRESET, PFIC_SW_IRQ_NUM, PFIC_VTFADDR_ENABLE,
-    PficRegs, SW_IRQ_PRIO, SYSTICK_PRIO,
+    PFIC_GISR_NESTSTA_SHIFT, PFIC_SCTLR_SYSRESET, PFIC_SW_IRQ_NUM, PFIC_VTFADDR_ENABLE, PficRegs,
+    SW_IRQ_PRIO, SYSTICK_PRIO,
 };
 use crate::vectors::VEC_TABLE;
 
@@ -179,10 +179,8 @@ pub extern "C" fn ln_irq_sys_init() {
     set_priority_direct(lookup_pfic(LN_IRQ_SYSTICK as u32), SYSTICK_PRIO);
     set_priority_direct(lookup_pfic(LN_IRQ_SW as u32), SW_IRQ_PRIO);
 
-    let syscr = CH32_SYSCR_HWSTKEN
-        | CH32_SYSCR_INESTEN
-        | CH32_SYSCR_MPTCFG_2NESTED
-        | CH32_SYSCR_HWSTKOVEN;
+    let syscr =
+        CH32_SYSCR_HWSTKEN | CH32_SYSCR_INESTEN | CH32_SYSCR_MPTCFG_2NESTED | CH32_SYSCR_HWSTKOVEN;
     let mstatus = LN_RISCV_FPU_MODE_1;
     let mtvec = (VEC_TABLE.0.as_ptr() as u32) | MTVEC_VECTORED_MODE;
 
@@ -340,13 +338,14 @@ dma_irq!(DMA1_Channel4_IRQHandler, 1, 4);
 dma_irq!(DMA1_Channel5_IRQHandler, 1, 5);
 dma_irq!(DMA1_Channel6_IRQHandler, 1, 6);
 
-const DMA_IRQS: [[i32; 7]; 2] = [
-    [12, 13, 14, 15, 16, 17, 18],
-    [51, 52, 53, 54, 55, -1, -1],
-];
+const DMA_IRQS: [[i32; 7]; 2] = [[12, 13, 14, 15, 16, 17, 18], [51, 52, 53, 54, 55, -1, -1]];
 
 #[unsafe(no_mangle)]
-pub extern "C" fn lnDmaSetIrqEnabled(dma: core::ffi::c_int, channel: core::ffi::c_int, enable: bool) {
+pub extern "C" fn lnDmaSetIrqEnabled(
+    dma: core::ffi::c_int,
+    channel: core::ffi::c_int,
+    enable: bool,
+) {
     if !(0..2).contains(&dma) || !(0..7).contains(&channel) {
         return;
     }

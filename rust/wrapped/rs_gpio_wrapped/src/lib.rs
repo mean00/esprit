@@ -4,8 +4,8 @@
 pub mod ffi;
 pub use ffi::*;
 
-use rs_mcu_traits::gpio::{self, PinMode};
 use rs_mcu_traits::Result;
+use rs_mcu_traits::gpio::{self, PinMode};
 
 pub struct GpioPinWrapped {
     pin: i32,
@@ -65,7 +65,11 @@ impl gpio::Gpio for GpioPinWrapped {
 
     fn set_mode_speed(&mut self, mode: PinMode, speed_mhz: u32) -> Result<()> {
         unsafe {
-            lnPinMode(self.pin as lnPin, Self::raw_mode(mode), speed_mhz as cty::c_uint);
+            lnPinMode(
+                self.pin as lnPin,
+                Self::raw_mode(mode),
+                speed_mhz as cty::c_uint,
+            );
         }
         Ok(())
     }

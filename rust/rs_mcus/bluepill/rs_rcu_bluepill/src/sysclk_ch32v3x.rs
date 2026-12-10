@@ -15,7 +15,7 @@ use crate::registers_chip::{
     CH32_CFG0_AHB_MASK, CH32_CFG0_APB1_MASK, CH32_CFG0_APB2_MASK, CH32_CFG0_PLL_EXTERNAL,
     CH32_CFG0_PLL_MASK,
 };
-use crate::{parse_u32, Peripheral};
+use crate::{Peripheral, parse_u32};
 
 const CLOCK_XTAL_VALUE: u32 = parse_u32(option_env!("LN_XTAL_VALUE"), 8);
 const CLOCK_TARGET_SYSCLOCK_MHZ: u32 =

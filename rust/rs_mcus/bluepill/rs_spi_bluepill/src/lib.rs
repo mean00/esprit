@@ -30,12 +30,12 @@ use core::ptr::{read_volatile, write_volatile};
 
 use registers::*;
 use rs_dma_bluepill::{DmaChannel, DmaEngine};
-use rs_rtos::BinarySemaphore;
 use rs_gpio_bluepill::{Mode, Pin};
 use rs_mcu_traits::handler::HandlerCell;
 use rs_mcu_traits::spi::{self, SpiHandler};
 use rs_mcu_traits::{Error, Result};
-use rs_rcu_bluepill::{enable, get_clock, Peripheral};
+use rs_rcu_bluepill::{Peripheral, enable, get_clock};
+use rs_rtos::BinarySemaphore;
 
 pub mod shim;
 pub use shim::*;
@@ -146,7 +146,11 @@ fn spin_while(condition: impl Fn() -> bool) -> bool {
 /// the smallest power of two that does not exceed the requested rate
 /// (`lnSPI_bp::setup()` rounds the same way).
 fn baud_control_bits(pclk: u32, speed_hz: u32) -> u32 {
-    let speed = if speed_hz == 0 { DEFAULT_SPEED_HZ } else { speed_hz };
+    let speed = if speed_hz == 0 {
+        DEFAULT_SPEED_HZ
+    } else {
+        speed_hz
+    };
     let divisor =
         ((pclk + speed / 2) / speed).clamp(SPI_BAUDRATE_MIN_DIVISOR, SPI_BAUDRATE_MAX_DIVISOR);
     let mut bits = 0;
@@ -557,7 +561,11 @@ impl Spi {
     /// side would spin forever.  CS is left alone so the caller can keep a
     /// session open around the transfer.
     pub fn transfer(&mut self, tx: &[u8], rx: &mut [u8]) -> bool {
-        assert_eq!(tx.len(), rx.len(), "SPI transfer needs equally sized slices");
+        assert_eq!(
+            tx.len(),
+            rx.len(),
+            "SPI transfer needs equally sized slices"
+        );
         assert_eq!(
             self.data_size, SPI_DATA_SIZE_8,
             "transfer() is byte oriented, use begin(8)"
@@ -620,7 +628,13 @@ impl Spi {
         )
     }
 
-    fn block_write(&mut self, frame_bits: u32, count: u32, source: *const u8, repeat: bool) -> bool {
+    fn block_write(
+        &mut self,
+        frame_bits: u32,
+        count: u32,
+        source: *const u8,
+        repeat: bool,
+    ) -> bool {
         if self.use_dma {
             self.dma_write(frame_bits, count, source, repeat)
         } else {
@@ -963,4 +977,3 @@ impl spi::Spi for Spi {
         ASYNC_STATE[self.instance as usize].handler.set(handler);
     }
 }
-

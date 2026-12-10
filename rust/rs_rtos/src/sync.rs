@@ -30,11 +30,11 @@
 //! `Drop` still calls `vQueueDelete()`, which for a static object only tears the
 //! kernel state down — FreeRTOS never frees the caller's buffer.
 
-use crate::prelude::*;
 use crate::c_freertos as rn_freertos_c;
+use crate::prelude::*;
+use core::convert::From;
 use core::ffi::c_void;
 use core::ptr::NonNull;
-use core::convert::From;
 
 // ---------------------------------------------------------------------------
 //  Helper – convert ms to FreeRTOS ticks (or 0 / portMAX_DELAY)
@@ -261,7 +261,8 @@ impl<T: ?Sized> Mutex<T> {
     ///
     /// Returns a [`MutexGuard`] that releases the lock when dropped.
     pub fn lock(&self) -> MutexGuard<'_, T> {
-        let ret = unsafe { rn_freertos_c::xQueueTakeMutexRecursive(self.kernel_handle(), u32::MAX) };
+        let ret =
+            unsafe { rn_freertos_c::xQueueTakeMutexRecursive(self.kernel_handle(), u32::MAX) };
         assert!(ret != 0, "Mutex::lock failed (timed out on infinite wait)");
         MutexGuard {
             mutex: self,
@@ -288,7 +289,12 @@ impl<T: ?Sized> Mutex<T> {
     ///
     /// Returns `Some(guard)` if acquired within the timeout, `None` on timeout.
     pub fn lock_timeout(&self, timeout_ms: u32) -> Option<MutexGuard<'_, T>> {
-        let ret = unsafe { rn_freertos_c::xQueueTakeMutexRecursive(self.kernel_handle(), crate::task::ms_to_ticks(timeout_ms)) };
+        let ret = unsafe {
+            rn_freertos_c::xQueueTakeMutexRecursive(
+                self.kernel_handle(),
+                crate::task::ms_to_ticks(timeout_ms),
+            )
+        };
         if ret != 0 {
             Some(MutexGuard {
                 mutex: self,
@@ -350,7 +356,9 @@ impl<T: ?Sized> DerefMut for MutexGuard<'_, T> {
 
 impl<T: ?Sized> Drop for MutexGuard<'_, T> {
     fn drop(&mut self) {
-        unsafe { rn_freertos_c::xQueueGiveMutexRecursive(self.mutex.kernel_handle()); }
+        unsafe {
+            rn_freertos_c::xQueueGiveMutexRecursive(self.mutex.kernel_handle());
+        }
     }
 }
 
@@ -406,7 +414,8 @@ impl<T: ?Sized> RecursiveMutex<T> {
 
     /// Lock the recursive mutex (blocking).
     pub fn lock(&self) -> RecursiveMutexGuard<'_, T> {
-        let ret = unsafe { rn_freertos_c::xQueueTakeMutexRecursive(self.kernel_handle(), u32::MAX) };
+        let ret =
+            unsafe { rn_freertos_c::xQueueTakeMutexRecursive(self.kernel_handle(), u32::MAX) };
         assert!(ret != 0, "RecursiveMutex::lock failed");
         RecursiveMutexGuard {
             mutex: self,
@@ -429,8 +438,12 @@ impl<T: ?Sized> RecursiveMutex<T> {
 
     /// Lock with a timeout.
     pub fn lock_timeout(&self, timeout_ms: u32) -> Option<RecursiveMutexGuard<'_, T>> {
-        let ret =
-            unsafe { rn_freertos_c::xQueueTakeMutexRecursive(self.kernel_handle(), crate::task::ms_to_ticks(timeout_ms)) };
+        let ret = unsafe {
+            rn_freertos_c::xQueueTakeMutexRecursive(
+                self.kernel_handle(),
+                crate::task::ms_to_ticks(timeout_ms),
+            )
+        };
         if ret != 0 {
             Some(RecursiveMutexGuard {
                 mutex: self,
@@ -473,7 +486,9 @@ impl<T: ?Sized> DerefMut for RecursiveMutexGuard<'_, T> {
 
 impl<T: ?Sized> Drop for RecursiveMutexGuard<'_, T> {
     fn drop(&mut self) {
-        unsafe { rn_freertos_c::xQueueGiveMutexRecursive(self.mutex.kernel_handle()); }
+        unsafe {
+            rn_freertos_c::xQueueGiveMutexRecursive(self.mutex.kernel_handle());
+        }
     }
 }
 
@@ -601,7 +616,14 @@ impl<T: ?Sized> RwLock<T> {
         let gret = unsafe { rn_freertos_c::xQueueTakeMutexRecursive(self.gate_handle(), 0) };
         if gret == 0 {
             // Shouldn't happen since we hold drain, but release and bail
-            unsafe { rn_freertos_c::xQueueGenericSend(self.drain_handle(), core::ptr::null::<c_void>(), 0, 0) };
+            unsafe {
+                rn_freertos_c::xQueueGenericSend(
+                    self.drain_handle(),
+                    core::ptr::null::<c_void>(),
+                    0,
+                    0,
+                )
+            };
             return None;
         }
         Some(RwLockWriteGuard { lock: self })
@@ -635,7 +657,14 @@ impl<T: ?Sized> Drop for RwLockReadGuard<'_, T> {
         *count -= 1;
         if *count == 0 {
             // Last reader – release the drain semaphore so writers can proceed
-            unsafe { rn_freertos_c::xQueueGenericSend(self.lock.drain_handle(), core::ptr::null::<c_void>(), 0, 0) };
+            unsafe {
+                rn_freertos_c::xQueueGenericSend(
+                    self.lock.drain_handle(),
+                    core::ptr::null::<c_void>(),
+                    0,
+                    0,
+                )
+            };
         }
         unsafe { rn_freertos_c::xQueueGiveMutexRecursive(self.lock.gate_handle()) };
     }
@@ -665,7 +694,12 @@ impl<T: ?Sized> Drop for RwLockWriteGuard<'_, T> {
             // Release the gate
             rn_freertos_c::xQueueGiveMutexRecursive(self.lock.gate_handle());
             // Release the drain semaphore so new readers/writers can proceed
-            rn_freertos_c::xQueueGenericSend(self.lock.drain_handle(), core::ptr::null::<c_void>(), 0, 0);
+            rn_freertos_c::xQueueGenericSend(
+                self.lock.drain_handle(),
+                core::ptr::null::<c_void>(),
+                0,
+                0,
+            );
         }
     }
 }
@@ -781,12 +815,7 @@ impl<T> OnceLock<T> {
         }
         self.inited.store(true, Ordering::Release);
         unsafe {
-            rn_freertos_c::xQueueGenericSend(
-                self.gate_handle(),
-                core::ptr::null::<c_void>(),
-                0,
-                0,
-            );
+            rn_freertos_c::xQueueGenericSend(self.gate_handle(), core::ptr::null::<c_void>(), 0, 0);
         }
         Ok(())
     }
@@ -973,7 +1002,12 @@ impl BinarySemaphore {
     /// Returns `true` if the give was successful.
     pub fn give(&self) -> bool {
         let ret = unsafe {
-            rn_freertos_c::xQueueGenericSend(self.kernel_handle(), core::ptr::null::<c_void>(), 0, 0)
+            rn_freertos_c::xQueueGenericSend(
+                self.kernel_handle(),
+                core::ptr::null::<c_void>(),
+                0,
+                0,
+            )
         };
         ret != 0
     }
@@ -1004,7 +1038,12 @@ impl BinarySemaphore {
 
     /// Take with a timeout.
     pub fn take_timeout(&self, timeout_ms: u32) -> bool {
-        unsafe { rn_freertos_c::xQueueSemaphoreTake(self.kernel_handle(), crate::task::ms_to_ticks(timeout_ms)) != 0 }
+        unsafe {
+            rn_freertos_c::xQueueSemaphoreTake(
+                self.kernel_handle(),
+                crate::task::ms_to_ticks(timeout_ms),
+            ) != 0
+        }
     }
 }
 
@@ -1072,7 +1111,12 @@ impl CountingSemaphore {
     /// Give (increment) the semaphore.
     pub fn give(&self) -> bool {
         let ret = unsafe {
-            rn_freertos_c::xQueueGenericSend(self.kernel_handle(), core::ptr::null::<c_void>(), 0, 0)
+            rn_freertos_c::xQueueGenericSend(
+                self.kernel_handle(),
+                core::ptr::null::<c_void>(),
+                0,
+                0,
+            )
         };
         ret != 0
     }
@@ -1090,7 +1134,12 @@ impl CountingSemaphore {
 
     /// Take with a timeout.
     pub fn take_timeout(&self, timeout_ms: u32) -> bool {
-        unsafe { rn_freertos_c::xQueueSemaphoreTake(self.kernel_handle(), crate::task::ms_to_ticks(timeout_ms)) != 0 }
+        unsafe {
+            rn_freertos_c::xQueueSemaphoreTake(
+                self.kernel_handle(),
+                crate::task::ms_to_ticks(timeout_ms),
+            ) != 0
+        }
     }
 }
 
@@ -1148,8 +1197,8 @@ impl<T> Arc<T> {
             count: AtomicUsize::new(1),
             data: value,
         });
-        let ptr = NonNull::new(Box::into_raw(inner))
-            .expect("Arc::new: Box::into_raw returned NULL");
+        let ptr =
+            NonNull::new(Box::into_raw(inner)).expect("Arc::new: Box::into_raw returned NULL");
         Self {
             ptr,
             _phantom: PhantomData,

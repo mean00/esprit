@@ -54,7 +54,7 @@ impl DmaRegisters {
     pub fn dma0_ptr() -> *mut Self {
         DMA0_BASE as *mut Self
     }
-    
+
     #[inline(always)]
     pub fn dma1_ptr() -> *mut Self {
         DMA1_BASE as *mut Self

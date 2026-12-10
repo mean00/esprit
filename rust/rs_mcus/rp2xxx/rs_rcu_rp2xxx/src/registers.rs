@@ -12,10 +12,10 @@
 
 // --- Bases (selected per chip by rs_rp2xxx) ------------------------------------
 
-/// Subsystem resets block.
-pub use rs_rp2xxx::RESETS_BASE;
 /// Clock generators / dividers block.
 pub use rs_rp2xxx::CLOCKS_BASE;
+/// Subsystem resets block.
+pub use rs_rp2xxx::RESETS_BASE;
 
 // --- Atomic register aliases (the RP2xxx standard set) -------------------------
 

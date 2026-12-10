@@ -94,11 +94,7 @@ pub fn reset(periph: Peripheral) {
 fn clock_or(clk_index: u32, default_hz: u32) -> u32 {
     // SAFETY: `clock_get_hz` is provided by pico-sdk `hardware_clocks`.
     let hz = unsafe { clock_get_hz(clk_index) };
-    if hz == 0 {
-        default_hz
-    } else {
-        hz
-    }
+    if hz == 0 { default_hz } else { hz }
 }
 
 /// Query the peripheral clock frequency in Hz.

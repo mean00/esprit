@@ -19,8 +19,8 @@ pub mod registers;
 pub mod shim;
 
 use registers::*;
-use rs_mcu_traits::gpio::{self, PinMode};
 use rs_mcu_traits::Result;
+use rs_mcu_traits::gpio::{self, PinMode};
 
 /// The bit of `pin` inside the SIO masks.
 fn bit(pin: u32) -> u32 {
@@ -74,7 +74,6 @@ fn write_pad(pin: u32, pad: u32) {
     // SAFETY: one 4-byte pad register per pin, GPIO0 at +0x04 (datasheet 2.19.6).
     unsafe { rs_mcu_traits::reg_write!(pads, io[pin as usize], pad) }
 }
-
 
 /// One RP2040 / RP2350 GPIO, in the encoding of the C `lnPin` enum
 /// (`esprit/mcus/arm_rp2040/include/lnGPIO_pins.h`): a GPIO number *is* the pin,
@@ -310,4 +309,3 @@ mod tests {
         assert!(Pin::from_number(Pin::NoPin as i32 as u32).is_none());
     }
 }
-

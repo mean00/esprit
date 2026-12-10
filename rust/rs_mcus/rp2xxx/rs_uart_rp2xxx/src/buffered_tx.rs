@@ -15,8 +15,8 @@ use rs_rcu_rp2xxx::Rcu;
 use rs_rtos::{BinarySemaphore, with_critical};
 
 use crate::registers::{
-    FUNCSEL_UART, UART_CR_TXE, UART_CR_UARTEN, UART_DMACR_TXDMAE, UART_FR_TXFF,
-    UART_LCR_H_WLEN_8, UartRegisters, base,
+    FUNCSEL_UART, UART_CR_TXE, UART_CR_UARTEN, UART_DMACR_TXDMAE, UART_FR_TXFF, UART_LCR_H_WLEN_8,
+    UartRegisters, base,
 };
 use crate::{divisors, peripheral, reg_read, reg_write};
 
@@ -95,7 +95,11 @@ impl BufferedTx {
         let instance = if self.instance == 1 { 1 } else { 0 };
         let periph = peripheral(instance);
         Rcu::enable(periph);
-        let mut tx_pin = if instance == 1 { Pin::GPIO4 } else { Pin::GPIO0 };
+        let mut tx_pin = if instance == 1 {
+            Pin::GPIO4
+        } else {
+            Pin::GPIO0
+        };
         tx_pin.set_function(FUNCSEL_UART);
 
         if let Some((ibrd, fbrd)) = divisors(rs_rcu_rp2xxx::get_clock(periph).max(1), speed) {

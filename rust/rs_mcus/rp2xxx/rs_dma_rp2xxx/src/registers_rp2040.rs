@@ -67,24 +67,24 @@ pub const DREQ_PERMANENT: u32 = 0x3F;
 pub struct DmaRegisters {
     pub channels: [DmaChannelRegisters; DMA_MAX_CHANNELS],
     _reserved_padding: [u32; DMA_GLOBAL_PADDING_WORDS], // 0x300 -> 0x400
-    pub intr: u32,               // 0x400 Interrupt Status (raw)
-    pub inte0: u32,              // 0x404 Interrupt Enables for IRQ 0
-    pub intf0: u32,              // 0x408 Force Interrupts for IRQ 0
-    pub ints0: u32,              // 0x40C Interrupt Status for IRQ 0
-    _reserved_irq: u32,          // 0x410
-    pub inte1: u32,              // 0x414 Interrupt Enables for IRQ 1
-    pub intf1: u32,              // 0x418 Force Interrupts for IRQ 1
-    pub ints1: u32,              // 0x41C Interrupt Status for IRQ 1
-    pub timer0: u32,             // 0x420 Pacing Timer 0
-    pub timer1: u32,             // 0x424 Pacing Timer 1
-    pub timer2: u32,             // 0x428 Pacing Timer 2
-    pub timer3: u32,             // 0x42C Pacing Timer 3
-    pub multi_chan_trigger: u32, // 0x430 Multi-channel trigger
-    pub sniff_ctrl: u32,         // 0x434 Sniffer Control
-    pub sniff_data: u32,         // 0x438 Sniffer Data accumulator
-    _reserved_sniff: u32,        // 0x43C
-    pub fifo_levels: u32,        // 0x440 FIFO Levels
-    pub chan_abort: u32,         // 0x444 Channel Abort
+    pub intr: u32,                                      // 0x400 Interrupt Status (raw)
+    pub inte0: u32,                                     // 0x404 Interrupt Enables for IRQ 0
+    pub intf0: u32,                                     // 0x408 Force Interrupts for IRQ 0
+    pub ints0: u32,                                     // 0x40C Interrupt Status for IRQ 0
+    _reserved_irq: u32,                                 // 0x410
+    pub inte1: u32,                                     // 0x414 Interrupt Enables for IRQ 1
+    pub intf1: u32,                                     // 0x418 Force Interrupts for IRQ 1
+    pub ints1: u32,                                     // 0x41C Interrupt Status for IRQ 1
+    pub timer0: u32,                                    // 0x420 Pacing Timer 0
+    pub timer1: u32,                                    // 0x424 Pacing Timer 1
+    pub timer2: u32,                                    // 0x428 Pacing Timer 2
+    pub timer3: u32,                                    // 0x42C Pacing Timer 3
+    pub multi_chan_trigger: u32,                        // 0x430 Multi-channel trigger
+    pub sniff_ctrl: u32,                                // 0x434 Sniffer Control
+    pub sniff_data: u32,                                // 0x438 Sniffer Data accumulator
+    _reserved_sniff: u32,                               // 0x43C
+    pub fifo_levels: u32,                               // 0x440 FIFO Levels
+    pub chan_abort: u32,                                // 0x444 Channel Abort
 }
 
 const _: () = assert!(

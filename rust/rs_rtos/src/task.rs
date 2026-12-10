@@ -9,8 +9,8 @@
 //! [`TaskHandle::notify_take`] to communicate between tasks with very low
 //! overhead (no queue allocation needed).
 
-use crate::prelude::*;
 use crate::c_freertos as rn_freertos_c;
+use crate::prelude::*;
 use core::ffi::c_void;
 
 unsafe extern "C" {

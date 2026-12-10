@@ -19,7 +19,9 @@
 compile_error!("Features `bluepill48` and `bluepill64` are mutually exclusive");
 
 #[cfg(not(any(feature = "bluepill48", feature = "bluepill64")))]
-compile_error!("One of the features `bluepill48` or `bluepill64` must be enabled (USE_48PIN_PACKAGE / USE_64PIN_PACKAGE)");
+compile_error!(
+    "One of the features `bluepill48` or `bluepill64` must be enabled (USE_48PIN_PACKAGE / USE_64PIN_PACKAGE)"
+);
 
 pub mod registers;
 use registers::*;
@@ -98,18 +100,33 @@ pub struct PinInfo {
 
 impl PinInfo {
     const fn none() -> Self {
-        PinInfo { adc: None, timer: None, dac: None, i2c: None, spi: None, uart: None }
+        PinInfo {
+            adc: None,
+            timer: None,
+            dac: None,
+            i2c: None,
+            spi: None,
+            uart: None,
+        }
     }
     const fn with_adc(mut self, channel: u8) -> Self {
         self.adc = Some(channel);
         self
     }
     const fn with_timer(mut self, timer: u8, channel: u8) -> Self {
-        self.timer = Some(TimerChannel { timer, channel, needs_remap: false });
+        self.timer = Some(TimerChannel {
+            timer,
+            channel,
+            needs_remap: false,
+        });
         self
     }
     const fn with_timer_remap(mut self, timer: u8, channel: u8) -> Self {
-        self.timer = Some(TimerChannel { timer, channel, needs_remap: true });
+        self.timer = Some(TimerChannel {
+            timer,
+            channel,
+            needs_remap: true,
+        });
         self
     }
     const fn with_dac(mut self, channel: u8) -> Self {
@@ -138,12 +155,24 @@ static PIN_TABLE: [PinInfo; TABLE_PINS] = [
     // PA0..PA15
     NONE.with_adc(ADC_IN0).with_timer(TIM2, CH1),
     NONE.with_adc(ADC_IN1).with_timer(TIM2, CH2),
-    NONE.with_adc(ADC_IN2).with_timer(TIM2, CH3).with_uart(UART1, UartRole::Tx),
-    NONE.with_adc(ADC_IN3).with_timer(TIM2, CH4).with_uart(UART1, UartRole::Rx),
-    NONE.with_adc(ADC_IN4).with_dac(DAC_OUT0).with_spi(SPI0, SpiRole::Nss),
-    NONE.with_adc(ADC_IN5).with_dac(DAC_OUT1).with_spi(SPI0, SpiRole::Sck),
-    NONE.with_adc(ADC_IN6).with_timer(TIM3, CH1).with_spi(SPI0, SpiRole::Miso),
-    NONE.with_adc(ADC_IN7).with_timer(TIM3, CH2).with_spi(SPI0, SpiRole::Mosi),
+    NONE.with_adc(ADC_IN2)
+        .with_timer(TIM2, CH3)
+        .with_uart(UART1, UartRole::Tx),
+    NONE.with_adc(ADC_IN3)
+        .with_timer(TIM2, CH4)
+        .with_uart(UART1, UartRole::Rx),
+    NONE.with_adc(ADC_IN4)
+        .with_dac(DAC_OUT0)
+        .with_spi(SPI0, SpiRole::Nss),
+    NONE.with_adc(ADC_IN5)
+        .with_dac(DAC_OUT1)
+        .with_spi(SPI0, SpiRole::Sck),
+    NONE.with_adc(ADC_IN6)
+        .with_timer(TIM3, CH1)
+        .with_spi(SPI0, SpiRole::Miso),
+    NONE.with_adc(ADC_IN7)
+        .with_timer(TIM3, CH2)
+        .with_spi(SPI0, SpiRole::Mosi),
     NONE.with_timer(TIM1, CH1),
     NONE.with_timer(TIM1, CH2).with_uart(UART0, UartRole::Tx),
     NONE.with_timer(TIM1, CH3).with_uart(UART0, UartRole::Rx),
@@ -158,14 +187,18 @@ static PIN_TABLE: [PinInfo; TABLE_PINS] = [
     NONE,
     NONE.with_spi(SPI2, SpiRole::Sck),
     // PB4/PB5 : TIM3 CH1/CH2 requires a partial timer 3 remap
-    NONE.with_timer_remap(TIM3, CH1).with_spi(SPI2, SpiRole::Miso),
-    NONE.with_timer_remap(TIM3, CH2).with_spi(SPI2, SpiRole::Mosi),
+    NONE.with_timer_remap(TIM3, CH1)
+        .with_spi(SPI2, SpiRole::Miso),
+    NONE.with_timer_remap(TIM3, CH2)
+        .with_spi(SPI2, SpiRole::Mosi),
     NONE.with_timer(TIM4, CH1).with_i2c(I2C0, I2cRole::Scl),
     NONE.with_timer(TIM4, CH2).with_i2c(I2C0, I2cRole::Sda),
     NONE.with_timer(TIM4, CH3),
     NONE.with_timer(TIM4, CH4),
-    NONE.with_i2c(I2C1, I2cRole::Scl).with_uart(UART2, UartRole::Tx),
-    NONE.with_i2c(I2C1, I2cRole::Sda).with_uart(UART2, UartRole::Rx),
+    NONE.with_i2c(I2C1, I2cRole::Scl)
+        .with_uart(UART2, UartRole::Tx),
+    NONE.with_i2c(I2C1, I2cRole::Sda)
+        .with_uart(UART2, UartRole::Rx),
     NONE.with_spi(SPI1, SpiRole::Nss),
     NONE.with_spi(SPI1, SpiRole::Sck),
     NONE.with_spi(SPI1, SpiRole::Miso),
@@ -191,24 +224,150 @@ static PIN_TABLE: [PinInfo; TABLE_PINS] = [
 
 /// (timer, channel) -> DMA engine/channel, same as `timerMappings` in lnPinMapping.cpp.
 static TIMER_DMA_TABLE: [(u8, u8, DmaChannel); 18] = [
-    (TIM1, CH1, DmaChannel { engine: DMA_ENGINE0, channel: 1 }),
-    (TIM1, CH2, DmaChannel { engine: DMA_ENGINE0, channel: 2 }),
-    (TIM1, CH3, DmaChannel { engine: DMA_ENGINE0, channel: 5 }),
-    (TIM1, CH4, DmaChannel { engine: DMA_ENGINE0, channel: 3 }),
-    (TIM2, CH3, DmaChannel { engine: DMA_ENGINE0, channel: 0 }),
-    (TIM2, CH1, DmaChannel { engine: DMA_ENGINE0, channel: 4 }),
-    (TIM2, CH2, DmaChannel { engine: DMA_ENGINE0, channel: 6 }),
-    (TIM2, CH4, DmaChannel { engine: DMA_ENGINE0, channel: 6 }),
-    (TIM3, CH3, DmaChannel { engine: DMA_ENGINE0, channel: 1 }),
-    (TIM3, CH4, DmaChannel { engine: DMA_ENGINE0, channel: 2 }),
-    (TIM3, CH1, DmaChannel { engine: DMA_ENGINE0, channel: 5 }),
-    (TIM4, CH1, DmaChannel { engine: DMA_ENGINE0, channel: 0 }),
-    (TIM4, CH2, DmaChannel { engine: DMA_ENGINE0, channel: 3 }),
-    (TIM4, CH3, DmaChannel { engine: DMA_ENGINE0, channel: 4 }),
-    (TIM5, CH1, DmaChannel { engine: DMA_ENGINE1, channel: 4 }),
-    (TIM5, CH2, DmaChannel { engine: DMA_ENGINE1, channel: 3 }),
-    (TIM5, CH3, DmaChannel { engine: DMA_ENGINE1, channel: 1 }),
-    (TIM5, CH4, DmaChannel { engine: DMA_ENGINE1, channel: 0 }),
+    (
+        TIM1,
+        CH1,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 1,
+        },
+    ),
+    (
+        TIM1,
+        CH2,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 2,
+        },
+    ),
+    (
+        TIM1,
+        CH3,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 5,
+        },
+    ),
+    (
+        TIM1,
+        CH4,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 3,
+        },
+    ),
+    (
+        TIM2,
+        CH3,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 0,
+        },
+    ),
+    (
+        TIM2,
+        CH1,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 4,
+        },
+    ),
+    (
+        TIM2,
+        CH2,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 6,
+        },
+    ),
+    (
+        TIM2,
+        CH4,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 6,
+        },
+    ),
+    (
+        TIM3,
+        CH3,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 1,
+        },
+    ),
+    (
+        TIM3,
+        CH4,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 2,
+        },
+    ),
+    (
+        TIM3,
+        CH1,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 5,
+        },
+    ),
+    (
+        TIM4,
+        CH1,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 0,
+        },
+    ),
+    (
+        TIM4,
+        CH2,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 3,
+        },
+    ),
+    (
+        TIM4,
+        CH3,
+        DmaChannel {
+            engine: DMA_ENGINE0,
+            channel: 4,
+        },
+    ),
+    (
+        TIM5,
+        CH1,
+        DmaChannel {
+            engine: DMA_ENGINE1,
+            channel: 4,
+        },
+    ),
+    (
+        TIM5,
+        CH2,
+        DmaChannel {
+            engine: DMA_ENGINE1,
+            channel: 3,
+        },
+    ),
+    (
+        TIM5,
+        CH3,
+        DmaChannel {
+            engine: DMA_ENGINE1,
+            channel: 1,
+        },
+    ),
+    (
+        TIM5,
+        CH4,
+        DmaChannel {
+            engine: DMA_ENGINE1,
+            channel: 0,
+        },
+    ),
 ];
 
 // --- Public API ---
@@ -302,7 +461,9 @@ pub const fn timer_dma(timer: u8, channel: u8) -> Option<DmaChannel> {
 
 /// Compile-time constant resolution of a pin to its (timer, channel, dma_engine, dma_channel, needs_remap).
 #[inline]
-pub const fn timer_pin_const_mapping(pin: Pin) -> Option<(u32, u32, rs_dma_bluepill::DmaEngine, usize, bool)> {
+pub const fn timer_pin_const_mapping(
+    pin: Pin,
+) -> Option<(u32, u32, rs_dma_bluepill::DmaEngine, usize, bool)> {
     let t_chan = match timer_channel(pin) {
         Some(t) => t,
         None => return None,
@@ -426,24 +587,66 @@ mod tests {
         assert_eq!(adc_channel(Pin::PA0), Some(0));
         assert_eq!(adc_channel(Pin::PB1), Some(9));
         assert_eq!(adc_channel(Pin::PA8), None);
-        assert_eq!(timer_channel(Pin::PA8).map(|t| (t.timer, t.channel)), Some((0, 0)));
-        assert_eq!(timer_channel(Pin::PB9).map(|t| (t.timer, t.channel)), Some((3, 3)));
+        assert_eq!(
+            timer_channel(Pin::PA8).map(|t| (t.timer, t.channel)),
+            Some((0, 0))
+        );
+        assert_eq!(
+            timer_channel(Pin::PB9).map(|t| (t.timer, t.channel)),
+            Some((3, 3))
+        );
         assert!(timer_channel(Pin::PB4).unwrap().needs_remap);
         assert_eq!(dac_channel(Pin::PA5), Some(1));
     }
 
     #[test]
     fn serial_buses() {
-        assert_eq!(i2c_pin(Pin::PB7), Some(I2cPin { instance: 0, role: I2cRole::Sda }));
-        assert_eq!(spi_pin(Pin::PB13), Some(SpiPin { instance: 1, role: SpiRole::Sck }));
-        assert_eq!(uart_pin(Pin::PA9), Some(UartPin { instance: 0, role: UartRole::Tx }));
+        assert_eq!(
+            i2c_pin(Pin::PB7),
+            Some(I2cPin {
+                instance: 0,
+                role: I2cRole::Sda
+            })
+        );
+        assert_eq!(
+            spi_pin(Pin::PB13),
+            Some(SpiPin {
+                instance: 1,
+                role: SpiRole::Sck
+            })
+        );
+        assert_eq!(
+            uart_pin(Pin::PA9),
+            Some(UartPin {
+                instance: 0,
+                role: UartRole::Tx
+            })
+        );
     }
 
     #[test]
     fn dma() {
-        assert_eq!(timer_dma(1, 0), Some(DmaChannel { engine: 0, channel: 4 }));
-        assert_eq!(timer_dma(4, 3), Some(DmaChannel { engine: 1, channel: 0 }));
-        assert_eq!(timer_dma(0, 0), Some(DmaChannel { engine: 0, channel: 1 }));
+        assert_eq!(
+            timer_dma(1, 0),
+            Some(DmaChannel {
+                engine: 0,
+                channel: 4
+            })
+        );
+        assert_eq!(
+            timer_dma(4, 3),
+            Some(DmaChannel {
+                engine: 1,
+                channel: 0
+            })
+        );
+        assert_eq!(
+            timer_dma(0, 0),
+            Some(DmaChannel {
+                engine: 0,
+                channel: 1
+            })
+        );
         assert_eq!(timer_dma(0, 4), None);
     }
 

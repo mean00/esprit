@@ -46,4 +46,3 @@ impl rs_mcu_traits::i2c::I2c for I2c {
 
     fn set_handler(&mut self, _handler: Option<&'static dyn rs_mcu_traits::i2c::I2cHandler>) {}
 }
-
