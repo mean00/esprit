@@ -39,3 +39,4 @@ CMakeFiles
 cmake_install.cmake
 Makefile
 generated_config.rs
+!build.rs
